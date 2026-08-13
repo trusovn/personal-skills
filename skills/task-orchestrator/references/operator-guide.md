@@ -2,7 +2,7 @@
 
 Status: operator reference
 
-Freshness: 2026-07-23
+Freshness: 2026-08-06
 
 This guide covers only the public controller behavior implemented today.
 
@@ -66,7 +66,29 @@ python3 <skill-dir>/scripts/controller.py inspect \
 Inspection validates controller-owned records, repository identity, allowed
 scope, structured worker results, and configured verification. A positive
 decision is mechanical eligibility, not semantic acceptance. The current CLI
-does not yet atomically accept the task, release dependencies, or advance.
+does not yet perform recoverable acceptance finalization and local commit,
+publish task `accepted` or `task_completion.completion_ready`, establish
+advance eligibility, or advance.
+
+## Revise the configured flow at a safe boundary
+
+The initialized-run command below is **legacy/current-contract-only**. It
+mutates current MVP-2 run authority and is incompatible with revised-direction
+runs. Do not use it for a run intended to follow the revised direction. F0 must
+replace or restrict this behavior before revised-direction operation relies on
+it. Under the current contract, the controller permits it only while the run is
+`ready` with no selected task, active attempt, active operation, or current flow
+step:
+
+```bash
+python3 <skill-dir>/scripts/controller.py revise-flow \
+  --run-dir <external-run-dir> \
+  --flow <flow-profile.json>
+```
+
+The controller preserves prior revision bytes and rejects actor-proposed or
+in-place changes. This is an underlying authority operation, not an
+owner-facing workflow-profile requirement for the revised initial experience.
 
 ## Interruption and recovery
 
@@ -78,8 +100,10 @@ interrupted, timed-out, or ambiguous attempt:
    state, and structured result if present.
 3. Determine whether the recorded process is live, absent, or ambiguous.
 4. Stop and report the evidence.
-5. Route implementation of safe reconciliation or same-thread continuation to
-   MVP-3 in the current Stage 3 rebaseline.
+5. Route task-local same-thread continuation to `D1-01`. Use `D2-02` only when
+   task-set position or controller-restart state must also be restored; D2-02
+   delegates actor continuation to `D1-01` and owns no recovery counter or
+   launch authority.
 
 Do not use direct `codex_worker.py resume` to bypass missing controller
 reconciliation. That older route cannot provide the controller-owned process
@@ -90,4 +114,5 @@ and state guarantees required by the current design.
 Report the run/task/attempt identifiers, ledger state, process evidence, Git
 state, structured result and verification paths, semantic-review status, and
 the next available controller command. If the required command does not exist,
-name the owning MVP increment instead of inventing an operational workaround.
+name the owning revised-direction candidate instead of inventing an
+operational workaround.

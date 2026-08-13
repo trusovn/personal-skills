@@ -1,6 +1,6 @@
 # Task Orchestrator: Stage 3 MVP Rebaseline
 
-Status: governing high-level plan for the remaining Stage 3 work
+Status: superseded forward plan; non-authoritative for unfinished work
 Date: 2026-07-21
 Last updated: 2026-07-23
 Historical plan: [stage-3-plan.md](history/stage-3-plan.md)

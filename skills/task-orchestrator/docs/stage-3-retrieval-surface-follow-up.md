@@ -1,16 +1,19 @@
 # Stage 3 Retrieval Surface Follow-up
 
-Status: current planning companion and deferred-work register
+Status: superseded planning companion; non-authoritative for unfinished work
 
 Date: 2026-07-23
 
-Governing plan: [stage-3-mvp-rebaseline.md](stage-3-mvp-rebaseline.md)
+Superseded plan: [stage-3-mvp-rebaseline.md](stage-3-mvp-rebaseline.md)
 
 ## Purpose
 
 This document preserves information-architecture work that should influence
 later Stage 3 task actualization without changing the MVP ordering, runtime
-contracts, or exit criteria. The governing rebaseline remains authoritative.
+contracts, or exit criteria. Only the revised direction governs unfinished
+owner-visible work. The successor plan remains a draft, non-executable planning
+proposal; the implementation map, architecture guide, and transition model are
+subordinate draft companions.
 
 The pre-brief stabilization corrected the current operating route, added a
 one-hop index and architecture map, supplied minimal current inputs, separated

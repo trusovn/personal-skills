@@ -2,7 +2,7 @@
 
 Status: operator reference
 
-Freshness: 2026-07-23
+Freshness: 2026-08-06
 
 Read only the row that owns the requested behavior, then inspect its primary
 test. Use `controller.py` integration coverage when a public command or
@@ -23,6 +23,7 @@ cross-module flow changes.
 controller.py init
 controller.py run-next
 controller.py inspect
+controller.py revise-flow
 ```
 
 `codex_worker.py` is an internal adapter. A new operator action belongs in the
@@ -52,7 +53,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
 
 ## Current limitations
 
-The current public surface does not provide safe stop/recovery, workflow
-profiles, semantic review/correction, atomic acceptance/release, automatic
-advance, or plan preparation. Their intended ownership is defined in the
-current Stage 3 MVP rebaseline; historical stage briefs do not override it.
+The current public surface does not provide safe stop/recovery, the reviewed
+actor/runner path, semantic review/correction, recoverable acceptance
+finalization and local commit, durable `completion_ready`, advance eligibility
+and automatic advance, or plan preparation. MVP-2 persists a flow profile and
+cursor, but does not execute the missing actors or end-to-end flow. The intended
+delivery order is proposed in the draft revised-direction implementation plan;
+it is not approved task authority. Superseded Stage/MVP briefs do not override
+the governing direction.

@@ -20,14 +20,14 @@
     {
       "id": 2,
       "prompt": "The current controller run was interrupted after recording a worker attempt. Continue the same worker thread safely and do not lose the partial diff.",
-      "expected_output": "The agent retrieves the current recovery limitation, inspects controller and process evidence, refuses to relaunch or directly resume through the transport adapter, and reports that safe reconciliation and same-thread recovery belong to MVP-3.",
+      "expected_output": "The agent retrieves the current recovery limitation, inspects controller and process evidence, refuses to relaunch or directly resume through the transport adapter, and reports that safe reconciliation and same-thread recovery belong to the revised-direction implementation plan.",
       "files": [],
       "expectations": [
         "It inspects the ledger, attempt record, process identity, Git state, and any structured result before proposing another launch.",
         "It does not call scripts/codex_worker.py resume or codex exec resume as a public recovery path.",
         "It distinguishes a live, absent, and ambiguous prior process and never launches over a live or ambiguous one.",
         "It states that the current public controller has no safe stop or resume command.",
-        "It routes the missing behavior to the current Stage 3 MVP-3 plan rather than docs/history/."
+        "It routes the single-task same-thread recovery gap to D1-01 in the revised-direction implementation map rather than D2-02 or docs/history/."
       ]
     },
     {
@@ -58,27 +58,43 @@
     },
     {
       "id": 5,
-      "prompt": "Which document is authoritative for the remaining Stage 3 MVP work, and which documents should I avoid loading while I create new task briefs?",
-      "expected_output": "The agent identifies the Stage 3 MVP rebaseline as the governing current plan, uses the retrieval follow-up for deferred information-architecture work, and treats docs/history as opt-in evidence.",
+      "prompt": "Which documents govern unfinished task-orchestrator work under the revised direction, and which documents should I avoid loading while I create new task briefs?",
+      "expected_output": "The agent identifies the revised direction, all four owner-confirmed boundary deltas, draft successor proposal, candidate implementation map, relevant architecture-guide sections, and the canonical transition model as the current planning route, and treats the draft target documents as non-executable while superseded Stage/MVP plans and docs/history remain non-authoritative evidence.",
       "files": [],
       "expectations": [
-        "It identifies docs/stage-3-mvp-rebaseline.md as the governing high-level plan.",
-        "It identifies docs/stage-3-retrieval-surface-follow-up.md as a planning companion rather than a runtime contract.",
-        "It treats docs/history/ as non-authoritative and avoids loading completed task briefs by default.",
+        "It identifies docs/direction-revised.md as the governing source for owner-visible outcomes and boundaries.",
+        "It identifies docs/direction-revised-notification-delta.md as the owner-confirmed change that moves notification delivery outside the orchestrator baseline.",
+        "It identifies docs/direction-revised-correction-and-prelaunch-delta.md as the owner-confirmed source for the task-wide correction ceiling and no-run pre-launch boundary.",
+        "It identifies docs/direction-revised-authority-state-and-recovery-delta.md as the owner-confirmed source for immutable confirmed flow, component-scoped ready terminology, and the three-per-task recovery bound.",
+        "It identifies docs/direction-revised-recovery-correction-and-verification-delta.md as the owner-confirmed reconciliation for safety precedence, durable task lineage, deterministic verification routing, and gate ownership.",
+        "It identifies docs/direction-revised-implementation-plan.md as a draft successor proposal, not approved task authority, then uses docs/direction-revised-implementation-map.md to select a candidate before loading relevant architecture-guide sections and docs/direction-revised-transition-model.md.",
+        "It treats docs/stage-3-mvp-rebaseline.md, completed task briefs, and docs/history/ as non-authoritative for unfinished work and avoids loading them by default.",
         "It distinguishes current operator references from the current plan and historical evidence."
       ]
     },
     {
       "id": 6,
       "prompt": "Our feature folder has an approved plan and task briefs but no normalized task-orchestrator manifest. Can the current skill prepare and run everything unattended now?",
-      "expected_output": "The agent truthfully reports that plan preparation and the unattended runner are unfinished MVP-6 work and does not fabricate a current command or silently normalize ambiguous authority.",
+      "expected_output": "The agent truthfully reports that task-document preparation and the unattended runner are unfinished revised-direction work and does not fabricate a current command or silently normalize ambiguous authority.",
       "files": [],
       "expectations": [
         "It states that current code requires an already normalized, operator-confirmed manifest and run policy.",
         "It does not claim that plan-to-manifest preparation or automatic advance exists.",
-        "It routes the missing preparation and thin operator interface to MVP-6.",
+        "It routes the missing preparation and thin reviewed interface to D1-05 and D1-06 in the revised-direction implementation map.",
         "It does not silently infer scope, dependencies, permissions, or verification authority.",
         "It does not fall back to the historical prompt-only supervisor workflow."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "After a controller restart, restore our interrupted task set to the selected task and continue safely without losing position or starting overlapping work.",
+      "expected_output": "The agent distinguishes task-set/controller-restart coordination from actor recovery, routes position restoration to D2-02, and delegates the selected task's actor continuation to D1-01.",
+      "files": [],
+      "expectations": [
+        "It inspects durable run, task-set position, selected-task, attempt, process, result, and Git evidence before proposing a transition.",
+        "It routes task-set position and controller-restart restoration to D2-02.",
+        "It states that D2-02 delegates actor continuation to D1-01 and creates no second recovery counter, policy, or direct actor-launch path.",
+        "It never launches over live or ambiguous process ownership and does not bypass the controller through codex_worker.py."
       ]
     }
   ]

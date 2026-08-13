@@ -1,6 +1,6 @@
 # Task Orchestrator: Direction
 
-Status: agreed direction for the next design iteration
+Status: superseded direction; source evidence for `direction-revised.md`
 Date: 2026-07-15
 MVP rebaseline: 2026-07-21
 

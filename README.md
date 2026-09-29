@@ -87,7 +87,7 @@ The installer:
 **Maintenance contract for future skill changes:**
 `scripts/install_development_skills.py` is part of the distribution surface.
 Any change that renames, moves, adds, or removes a skill that belongs in the
-`development` profile, or changes shared runtime files required by those skills,
+development profile, or changes shared runtime files required by those skills,
 must inspect and, when needed, update `DEVELOPMENT_SKILL_SOURCES`,
 `SHARED_SCRIPT_FILES`, `tests/test_install_development_skills.py`, and this
 installation documentation in the same change. Root `AGENTS.md` repeats this

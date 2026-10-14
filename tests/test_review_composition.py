@@ -30,11 +30,12 @@ from review_fixture_support import (
 )
 from staging_fixture_support import stage_setup
 
-TASK_MAP = ROOT / "docs" / "task-map.json"
-COMPOSITION_PATH = ROOT / "docs" / "tasks" / "T-002.4" / "composition.json"
+REVIEW_FIXTURES = ROOT / "tests" / "fixtures" / "review-composition"
+TASK_MAP = REVIEW_FIXTURES / "task-map.json"
+COMPOSITION_PATH = REVIEW_FIXTURES / "tasks" / "T-002.4" / "composition.json"
 
-T0034_COMPOSITION_PATH = ROOT / "docs" / "tasks" / "T-003.4" / "composition.json"
-T0034_RESULTS_PATH = ROOT / "docs" / "tasks" / "T-003.4" / "results.md"
+T0034_COMPOSITION_PATH = REVIEW_FIXTURES / "tasks" / "T-003.4" / "composition.json"
+T0034_RESULTS_PATH = REVIEW_FIXTURES / "tasks" / "T-003.4" / "results.md"
 FLOW_README = ROOT / "skills" / "task-implementation-flow" / "README.md"
 IMPLEMENTER_SKILL = (
     ROOT / "skills" / "task-implementation-flow" / "bounded-task-implementer" / "SKILL.md"
@@ -59,11 +60,11 @@ MAINTAINABILITY_FIXTURE = (
 )
 
 
-T0051_PACKAGE = ROOT / "docs" / "tasks" / "T-005.1"
+T0051_PACKAGE = REVIEW_FIXTURES / "tasks" / "T-005.1"
 T0051_FIXTURES = T0051_PACKAGE / "fixtures.md"
 T0051_EVIDENCE = T0051_PACKAGE / "evidence"
-TASKS_INDEX = ROOT / "docs" / "tasks" / "index.json"
-INT_FLOW_RESULTS = ROOT / "docs" / "tasks" / "INT-FLOW-001" / "results.md"
+TASKS_INDEX = REVIEW_FIXTURES / "tasks" / "index.json"
+INT_FLOW_RESULTS = REVIEW_FIXTURES / "tasks" / "INT-FLOW-001" / "results.md"
 
 T0051_RECORD_CASE_SOURCE = {
     "ROUTE-01": "CCR-01",
@@ -224,7 +225,7 @@ def t0051_audit_problems(inventory: dict, expected_ids: set) -> list:
             if not provenance or " ".join(provenance.split()) not in intflow_text:
                 problems.append(
                     f"{cid}: INT-FLOW-001 provenance is not quoted from "
-                    "docs/tasks/INT-FLOW-001/results.md"
+                    "tests/fixtures/review-composition/tasks/INT-FLOW-001/results.md"
                 )
         for pointer in entry.get("current_evidence", "").split(";"):
             candidate = pointer.split(" (")[0].strip()
@@ -1210,7 +1211,7 @@ class T0034ComposedHandoffTests(unittest.TestCase):
 class T0051QualificationInputTests(unittest.TestCase):
     """T-005.1 supplied qualification inputs: inventory/link and handoff audits.
 
-    The audit reconciles docs/tasks/T-005.1/fixtures.md against the inherited
+    The audit reconciles tests/fixtures/review-composition/tasks/T-005.1/fixtures.md against the inherited
     T-002.4/T-003.4 composition records, the INT-FLOW-001 qualification
     inputs and current owner/fixture declarations. It rejects an inventory
     that omits an inherited case, invents an identity, keeps a stale owner

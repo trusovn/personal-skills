@@ -26,7 +26,7 @@ The current repository already provides useful foundations:
 
 | Existing capability | Preserve / extend |
 | --- | --- |
-| `project-delivery-plan` and `docs/task-map.json` | Continue to own intended system flows, interfaces, invariants, tasks and dependencies. Its existing system verification map is the starting signal, not the complete strategy. |
+| `project-delivery-plan` and [docs/task-map.json](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/task-map.json) | Continue to own intended system flows, interfaces, invariants, tasks and dependencies. Its existing system verification map is the starting signal, not the complete strategy. |
 | `testing-discipline` | Remain the reusable source of test selection, test design, oracle quality, determinism, test data and risk-based evidence guidance. Do not duplicate a test methodology manual in the new skill. |
 | `project-plan-verification` | Remain a fresh, independent review of planned system coherence; extend it to examine the verification strategy and its fit with the delivery plan. |
 | `task-brief-designer` / `task-verification-designer` | Continue to own bounded task contracts and implementation-neutral, task-local verification scenarios. Do not assign sibling-task integration closure to the task verification designer. |

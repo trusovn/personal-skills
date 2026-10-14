@@ -15,9 +15,9 @@
 
 Current evidence shows substantial test/eval fixture growth, replicated synthetic scenarios, and large tests enforcing implementation text and fixture structure. Some new scenarios are justified; the preventable problem is that routine agents tend to **append evidence** without first checking existing tests for reuse, replacement, or redundancy.
 
-The core policy already exists in [`testing-discipline/SKILL.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/testing-discipline/SKILL.md): preserve meaningful regression coverage, avoid duplicate evidence, maintain legible fixtures, and remove obsolete/redundant tests only after demonstrating retained protection. The routine implementation flow does not reliably apply that policy, and current maintainability review focuses on changed *production* bytes.
+The core policy already exists in [`testing-discipline/SKILL.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/testing-discipline/SKILL.md): preserve meaningful regression coverage, avoid duplicate evidence, maintain legible fixtures, and remove obsolete/redundant tests only after demonstrating retained protection. The routine implementation flow does not reliably apply that policy, and current maintainability review focuses on changed *production* bytes.
 
-**T-002.4 status at inspection:** `docs/tasks/T-002.4/results.md` says implementation is complete and **submitted for fresh independent review**. Treat this as pending, not completed/accepted. Its local composition and installation checks are not T-005's actual agent-compliance qualification. Do not touch T-002.4's owned source, fixtures, or review records while acceptance is outstanding.
+**T-002.4 status at inspection:** [docs/tasks/T-002.4/results.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/tasks/T-002.4/results.md) says implementation is complete and **submitted for fresh independent review**. Treat this as pending, not completed/accepted. Its local composition and installation checks are not T-005's actual agent-compliance qualification. Do not touch T-002.4's owned source, fixtures, or review records while acceptance is outstanding.
 
 ## 2. Precondition and handoff boundary
 
@@ -28,7 +28,7 @@ Start only when all of these hold:
 3. Check whether T-003 has already been briefed/started. If its scope is already frozen or the same files have concurrent owners, merge this delta into the authorized owner rather than creating competing edits.
 4. Use **source** `skills/...` as authoritative. T-002.4 reported `.agents/skills` to be stale; never validate the change using a mixed old installation without labeling it as such.
 
-Do not revise `docs/project-plan.md`, `docs/task-map.json`, an existing accepted review, or T-002.4's historical results merely to implement this guardrail. Follow the repository rule to record new outputs separately.
+Do not revise [docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md), [docs/task-map.json](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/task-map.json), an existing accepted review, or T-002.4's historical results merely to implement this guardrail. Follow the repository rule to record new outputs separately.
 
 ## 3. Immediate patch: strictly two source files
 
@@ -52,7 +52,7 @@ Keep this inside existing discovery/verification/implement/handoff steps. No new
 
 ## 4. Reviewer-side follow-up: outside T-003's authorized scope
 
-T-003 already owns conditional-stage handoffs, correction/review semantics, and removal of the maintainability review's three-blocker cap. **The accepted `docs/project-plan.md` (T-003 integration boundary) explicitly says not to widen maintainability review scope.** Do not add this proposal to T-003's ACs, verification design, or preflight as though it were part of that task.
+T-003 already owns conditional-stage handoffs, correction/review semantics, and removal of the maintainability review's three-blocker cap. **The accepted [docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md) (T-003 integration boundary) explicitly says not to widen maintainability review scope.** Do not add this proposal to T-003's ACs, verification design, or preflight as though it were part of that task.
 
 If the need remains after T-003 acceptance, request authorization for a **separate small reviewer-side follow-up**, preferably before T-004 starts so that T-004 can qualify and project the final changed skill source. That follow-up's narrow contract would be:
 
@@ -96,7 +96,7 @@ A single **authorized**, disposable agent trial can later verify behavior: prese
 | After T-003 acceptance, ideally before T-004 | Separate **reviewer-scope follow-up**, if authorized | **Consider**, rather than silently integrating into T-003. Broaden `task-maintainability-review` to maintainable test/eval/harness source with independent test-only provenance and targeted verification; if timing is poor, defer beyond T-005. |
 | Now | `repo-foundation` / `architecture-guardrails` | **No full rerun.** No new repository foundation, command, CI gate, or deterministic invariant is needed. File-size heuristics should remain advisory. |
 | Now | `foundation-readiness-review` | **No full rerun.** It is a repository-foundation, pre-planning review and writes its own report; it is disproportionate for two policy paragraphs. Use a narrow installed-skill routing/projection smoke check instead. Revisit after T-004 only if actual onboarding/routing problems remain and the needed foundation inputs exist. |
-| Now | `project-plan-verification` | **No.** `docs/project-plan.md` and `docs/task-map.json` already have an accepted review and are not being revised. Re-run only for a material plan/flow authority change. |
+| Now | `project-plan-verification` | **No.** [docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md) and [docs/task-map.json](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/task-map.json) already have an accepted review and are not being revised. Re-run only for a material plan/flow authority change. |
 | After T-004 / during T-005 | Installed-flow behavior qualification | **Keep T-005's planned role.** Its independently authorized tests can reveal whether agents act on the policy; local text tests cannot substitute. |
 
 ## 7. Explicit exclusions: do not let the patch grow

@@ -34,7 +34,7 @@ Use this order of questions: (1) Which material failure or unowned proof would i
 | **Conditional implementation** | **V-02 → V-03 → V-04**, **D-03/04/07** | Only after matching pilots show material gain; existing plans may be strengthened instead |
 | **Later infrastructure** | **O-01/02/03**, **E-02/03**, **O-05** | Mechanize established behavior and eventually qualify isolated candidate merges |
 
-**Current-state caution:** At the last inspected branch commit, T-003.1 was described as accepted in its commit message and the task index included T-003.1–.4. Neither is a substitute for a current, independently evidenced completion check. Re-read the active branch/reviews before selecting a file-editing feature.
+**Delivery history:** The prior delivery docs were retired under the owner-approved cleanup. [Original evidence](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/tasks/index.json) preserves incomplete qualification and historical verdicts. Future issues use new work; this catalog remains active.
 
 ## Feature catalog
 

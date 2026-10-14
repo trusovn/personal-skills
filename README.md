@@ -461,3 +461,25 @@ project-bootstrap
 
 Planning artifacts (`project-plan.md`, `task-map.json`, task briefs) may describe future contracts. `docs/contracts/*.json` describes reusable contracts that are currently implemented. Stable plan IDs connect the two when a planned contract materializes. Executable declarations and code/tests remain the underlying authority.
 <!-- contract-registry-flow:root-readme:end -->
+
+## Archived delivery documents
+
+Completed delivery documents were archived and retired. Some qualification was
+incomplete; future issues will use new work. The future-work catalog remains
+active in [docs/future-work/FEATURE-MAP.md](docs/future-work/FEATURE-MAP.md).
+
+Fixed archive tag: `archive/documentation-pre-cleanup-2026-10-14`.
+Exact commit: `0ad1706cecc6f7d115e510762bf74c58d732cb6a` ([original docs](https://github.com/trusovn/personal-skills/tree/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs)).
+Recover it in a fresh directory:
+
+```sh
+git init delivery-history
+git -C delivery-history fetch --no-tags https://github.com/trusovn/personal-skills.git refs/tags/archive/documentation-pre-cleanup-2026-10-14:refs/tags/archive/documentation-pre-cleanup-2026-10-14
+git -C delivery-history rev-parse archive/documentation-pre-cleanup-2026-10-14^{commit}
+git -C delivery-history switch --detach 0ad1706cecc6f7d115e510762bf74c58d732cb6a
+```
+
+Check that the printed commit equals the exact SHA above. Historical verdicts and
+unrun qualification limits remain as originally recorded. Composition tests use
+owned local inputs under `tests/fixtures/review-composition/`; archive recovery
+is not required to run them.

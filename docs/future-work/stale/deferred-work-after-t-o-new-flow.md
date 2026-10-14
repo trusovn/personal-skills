@@ -6,7 +6,7 @@
 
 ## 1. Boundary: what the current plan is already expected to deliver
 
-The `t-o-new-flow` plan (`docs/project-plan.md`, `docs/task-map.json`) already defines:
+The `t-o-new-flow` plan ([docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md), [docs/task-map.json](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/task-map.json)) already defines:
 
 - `T-001`–`T-005`, including a separated discovery/acceptance decision, explicit deferral handling, correction handoffs, installation consistency, and qualification.
 - `INV-001`–`INV-011`, tied to flows, interfaces, tasks, and intended verification.

@@ -24,10 +24,10 @@ Inspect the **actual branch state** before editing; do not use paths or excerpts
 
 ### Current authoritative planning package
 
-- `docs/project-plan.md` — authoritative human-readable plan for **Standalone task verification and review policy**.
-- `docs/task-map.json` — machine-readable relationships among artifacts, interfaces, invariants, flows, and `T-001`–`T-005`.
+- [docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md) — authoritative human-readable plan for **Standalone task verification and review policy**.
+- [docs/task-map.json](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/task-map.json) — machine-readable relationships among artifacts, interfaces, invariants, flows, and `T-001`–`T-005`.
 - `docs/project-plan-review.md` — *historical, byte-bound* independent review; do not treat it as an approval of changed plan bytes.
-- `skills/task-implementation-flow/docs/verification-and-review-policy-plan-2026-10-08.md` — dated proposal; the more recent settled decisions in `docs/project-plan.md` take precedence.
+- `skills/task-implementation-flow/docs/verification-and-review-policy-plan-2026-10-08.md` — dated proposal; the more recent settled decisions in [docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md) take precedence.
 
 ### Supporting context, only when needed
 
@@ -90,7 +90,7 @@ The intent is to **avoid foreclosing a reasonable consumer of the plan**, not to
 
 ### D. Preserve existing document-format boundaries
 
-Retain `docs/project-plan.md` (human rationale) + `docs/task-map.json` (structured links/IDs). Do not mechanically duplicate normative content in two author-maintained records. Maintain consistency for any IDs or relationships edited in both.
+Retain [docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md) (human rationale) + [docs/task-map.json](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/task-map.json) (structured links/IDs). Do not mechanically duplicate normative content in two author-maintained records. Maintain consistency for any IDs or relationships edited in both.
 
 Keep task briefs, task `verification.md`, and standalone human review reports in Markdown for now. JSON/YAML conversion, machine-readable stage sidecars, and runtime protocol schemas belong to the **later orchestration integration**, already called out in spike `FLOW-01`/`FLOW-04`/`FLOW-05` and related findings. Do **not** add their implementation to `T-001`–`T-005` through this amendment.
 
@@ -100,8 +100,8 @@ Do not promise that YAML alone offers a reliable strict-output protocol. For lat
 
 Prefer the **smallest meaningful diff** in:
 
-- `docs/project-plan.md` — probably `ART-008` in §4, contextual disposition in §6, and at most a brief §12 note. Adjust `IF-005`/`IF-006`, `T-002` handoff, or flow text **only if** necessary to remove a real contradiction.
-- `docs/task-map.json` — synchronize **only fields whose semantics changed**: typically `ART-008`, and possibly `INV-006`, `INV-007`, `IF-005`/`IF-006`, `T-002` planner context. Do not reformat or regenerate the whole file unnecessarily.
+- [docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md) — probably `ART-008` in §4, contextual disposition in §6, and at most a brief §12 note. Adjust `IF-005`/`IF-006`, `T-002` handoff, or flow text **only if** necessary to remove a real contradiction.
+- [docs/task-map.json](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/task-map.json) — synchronize **only fields whose semantics changed**: typically `ART-008`, and possibly `INV-006`, `INV-007`, `IF-005`/`IF-006`, `T-002` planner context. Do not reformat or regenerate the whole file unnecessarily.
 
 Do not create/change task count or dependencies. Preserve `T-001`–`T-005` boundaries and already selected proof obligations; **no additional T-005 test scenarios**.
 
@@ -112,7 +112,7 @@ If a proposed edit would require assigning a new producer/consumer, new transiti
 ## 5. Validation, handoff, and stopping criteria
 
 1. Inspect branch current state and check repo instructions; preserve unrelated user changes.
-2. Apply the smallest relevant changes to `docs/project-plan.md` and `docs/task-map.json`. If the future optional test-strategy concept is already implicitly supported, do not manufacture a requirement merely to mention it.
+2. Apply the smallest relevant changes to [docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md) and [docs/task-map.json](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/task-map.json). If the future optional test-strategy concept is already implicitly supported, do not manufacture a requirement merely to mention it.
 3. Run the repository's existing **task-map structural validation** using the command documented by `project-delivery-plan` (and any cheap relevant existing validation). This establishes reference consistency only, not semantic completeness.
 4. Inspect the diff for normative inconsistencies, new mandatory gates, duplicated policy, changed T-005 test scope, and accidental conflict with the explicitly deferred code-guided executor.
 5. **Request a fresh independent** `project-plan-verification` review of changed bytes. The existing `docs/project-plan-review.md` is byte-bound and cannot be automatically carried over; preserve its provenance per existing review conventions. This agent must not self-certify independent acceptance.

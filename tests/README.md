@@ -6,6 +6,12 @@ unless noted; each module passes alone in a fresh invocation. The aggregate
 selector covers the mapped union plus the remaining designer suite, then the
 unchanged installer suite, sequentially.
 
+Retained composition inputs live under `tests/fixtures/review-composition/`.
+They were copied from archive commit `0ad1706cecc6f7d115e510762bf74c58d732cb6a`. Historical verdicts
+and unrun qualification limits retain their meaning; the route-consumer setup
+keeps evaluator answers outside the consumer worktree and Git objects. These
+inputs belong to the composition tests and require no Git/network access to run.
+
 Shared support: `tests/review_fixture_support.py` holds the repository root,
 the acceptance/discovery package paths, and the `normalized`/`fixture_functions`
 text helpers used by several owning modules. `tests/staging_fixture_support.py`
@@ -21,7 +27,7 @@ remain self-contained and never import repository-test helpers.
 | `test_task_review_discovery.py` | Discovery contract, inherited acceptance/discovery fixture parity, late-omission validator probes | `task-review-discovery` skill, report template, both discovery/acceptance `evals.json` and setup fixtures |
 | `test_senior_review_discipline.py` | Senior-review mandatory reference-read prerequisites | `senior-code-review` skill |
 | `test_task_flow_guides.py` | Composed flow-guide checks: discovery before a separate acceptance decision | root/profile/flow READMEs, implementer/maintainability/registry-updater/designer skills, implementer evals |
-| `test_review_composition.py` | T-002.4 composition evidence: fixture data, inherited case inventory, T-005 unrun boundaries | `docs/tasks/T-002.4/composition.json`, acceptance/discovery/preflight evals and fixtures, `docs/task-map.json` |
+| `test_review_composition.py` | T-002.4 composition evidence: fixture data, inherited case inventory, T-005 unrun boundaries | `tests/fixtures/review-composition/tasks/T-002.4/composition.json`, acceptance/discovery/preflight evals and fixtures, `tests/fixtures/review-composition/task-map.json` |
 | `test_contextual_export_risks.py` | Export/consumer risk fixture probes (destructive/mitigated export, consumer contract, duplicated parsing) | acceptance `setup_fixture.py` export scenarios |
 | `test_contextual_uncertainty_inputs.py` | Uncertainty/mixed-context input fixture probes (readiness-only exposure, mixed conditions, retention/region) | acceptance `setup_fixture.py` uncertainty/mixed scenarios |
 | `test_contextual_known_issues.py` | Known-issue/repeated-review fact fixture probes (record fields, regression, repeated-review reasons) | acceptance `setup_fixture.py` known-issue/repeated-review scenarios |
@@ -63,4 +69,4 @@ an unrelated starting directory works when the `-s` path is absolute, e.g.
 The old mixed modules `tests/test_review_discipline.py` and the preflight/
 implementer contract classes in `test_package_resources.py` were relocated with
 assertions, inputs, and failure signals unchanged; see
-`docs/tasks/TEST-STAB-001.1/results.md` for the old-to-new evidence map.
+[docs/tasks/TEST-STAB-001.1/results.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/tasks/TEST-STAB-001.1/results.md) for the old-to-new evidence map.

@@ -1,5 +1,9 @@
 # Project Plan Review
 
+Historical review retained after delivery cleanup. Its reviewed plan and task map
+are preserved at archive commit `0ad1706cecc6f7d115e510762bf74c58d732cb6a`;
+this verdict does not approve a future plan at reused paths.
+
 Verdict: `ACCEPT`
 Review date/session: `2026-10-09 / /root/plan_reviewer`
 
@@ -7,10 +11,10 @@ The reviewer is a fresh, separate agent that did not author the plan. This revie
 
 ## Reviewed bytes
 
-- `docs/project-plan.md` SHA-256: `84168fadfc6d0f8b604f0357ef0c29ab01552b10795df70c3d258e430a4f5299`
-- `docs/task-map.json` SHA-256: `2453a8470d0229bbac4b739cceb59e6480b7001c12116130b9141c2c39268e7a`
+- [docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md) SHA-256: `84168fadfc6d0f8b604f0357ef0c29ab01552b10795df70c3d258e430a4f5299`
+- [docs/task-map.json](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/task-map.json) SHA-256: `2453a8470d0229bbac4b739cceb59e6480b7001c12116130b9141c2c39268e7a`
 - Repository revision: `d2e045144fb2cd186c3ae8c9e64a5a029eb5afa7`.
-- Starting `git status --short`: staged deletion of `docs/project-plan-review.md`; staged modifications to `docs/project-plan.md` and `docs/task-map.json`. The current filesystem bytes were reviewed. The report was absent and was recreated without staging. Neither planning artifact was edited.
+- Starting `git status --short`: staged deletion of `docs/project-plan-review.md`; staged modifications to [docs/project-plan.md](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/project-plan.md) and [docs/task-map.json](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/docs/task-map.json). The current filesystem bytes were reviewed. The report was absent and was recreated without staging. Neither planning artifact was edited.
 
 ## Authoritative sources reviewed
 

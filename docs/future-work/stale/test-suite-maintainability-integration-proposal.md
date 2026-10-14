@@ -23,7 +23,7 @@ This is not a request to minimize test counts or weaken regression protection. T
 
 ## 2. Why it happened: a gap between existing owners
 
-The repository already has unusually explicit test-maintenance advice in [`skills/testing-discipline/SKILL.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/testing-discipline/SKILL.md): preserve behavioral detection power; avoid duplicate evidence; prefer small legible fixtures; replace obsolete or redundant tests only after identifying remaining coverage; and review unnecessary harness complexity. **The missing piece is application of those rules within the standard task flow.**
+The repository already has unusually explicit test-maintenance advice in [`skills/testing-discipline/SKILL.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/testing-discipline/SKILL.md): preserve behavioral detection power; avoid duplicate evidence; prefer small legible fixtures; replace obsolete or redundant tests only after identifying remaining coverage; and review unnecessary harness complexity. **The missing piece is application of those rules within the standard task flow.**
 
 Contributing mechanisms:
 
@@ -189,15 +189,15 @@ The subsequent **suite-cleanup task** has a different completion criterion: pres
 
 ## 9. Authoritative sources to reconcile while implementing
 
-- [`skills/testing-discipline/SKILL.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/testing-discipline/SKILL.md) — existing test-maintenance principles.
-- [`skills/repo-foundation/SKILL.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/repo-foundation/SKILL.md) and [`AGENTS.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/AGENTS.md) — placement, repo-local rules and command discovery.
-- [`skills/task-implementation-flow/bounded-task-implementer/SKILL.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/task-implementation-flow/bounded-task-implementer/SKILL.md) — test-edit decisions and evidence handoff.
-- [`skills/task-implementation-flow/task-maintainability-review/SKILL.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/task-implementation-flow/task-maintainability-review/SKILL.md) — independent maintainability judgment and scope.
-- [`skills/task-implementation-flow/task-verification-designer/SKILL.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/task-implementation-flow/task-verification-designer/SKILL.md) — normative semantic scenario coverage.
-- [`skills/skill-creator/SKILL.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/skill-creator/SKILL.md) — skill eval authoring/running.
-- [`skills/task-implementation-flow/docs/verification-and-review-policy-plan-2026-10-08.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/task-implementation-flow/docs/verification-and-review-policy-plan-2026-10-08.md) — evolving stage/decision design.
-- [`skills/task-implementation-flow/docs/task-decomposition-follow-up-2026-10-09.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/task-implementation-flow/docs/task-decomposition-follow-up-2026-10-09.md) — shared edit/test surfaces and split economics.
-- [`skills/README.md`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/skills/README.md) and [`scripts/install_development_skills.py`](https://github.com/trusovn/personal-skills/blob/t-o-new-flow/scripts/install_development_skills.py) — standard route and installed skill availability.
+- [`skills/testing-discipline/SKILL.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/testing-discipline/SKILL.md) — existing test-maintenance principles.
+- [`skills/repo-foundation/SKILL.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/repo-foundation/SKILL.md) and [`AGENTS.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/AGENTS.md) — placement, repo-local rules and command discovery.
+- [`skills/task-implementation-flow/bounded-task-implementer/SKILL.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/task-implementation-flow/bounded-task-implementer/SKILL.md) — test-edit decisions and evidence handoff.
+- [`skills/task-implementation-flow/task-maintainability-review/SKILL.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/task-implementation-flow/task-maintainability-review/SKILL.md) — independent maintainability judgment and scope.
+- [`skills/task-implementation-flow/task-verification-designer/SKILL.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/task-implementation-flow/task-verification-designer/SKILL.md) — normative semantic scenario coverage.
+- [`skills/skill-creator/SKILL.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/skill-creator/SKILL.md) — skill eval authoring/running.
+- [`skills/task-implementation-flow/docs/verification-and-review-policy-plan-2026-10-08.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/task-implementation-flow/docs/verification-and-review-policy-plan-2026-10-08.md) — evolving stage/decision design.
+- [`skills/task-implementation-flow/docs/task-decomposition-follow-up-2026-10-09.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/task-implementation-flow/docs/task-decomposition-follow-up-2026-10-09.md) — shared edit/test surfaces and split economics.
+- [`skills/README.md`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/skills/README.md) and [`scripts/install_development_skills.py`](https://github.com/trusovn/personal-skills/blob/0ad1706cecc6f7d115e510762bf74c58d732cb6a/scripts/install_development_skills.py) — standard route and installed skill availability.
 
 ---
 

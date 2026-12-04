@@ -87,6 +87,8 @@ def revise_inputs(run_dir: Path, request: dict[str, Any]) -> dict[str, Any]:
                       "allowed_paths": selected["allowed_paths"],
                       "required_checks": selected.get("required_checks", []),
                       "required_reviews": selected.get("required_reviews", []), "documents": {}}
+            if "issue_tracker" in selected:
+                inputs["issue_tracker"] = selected["issue_tracker"]
             for name, content in payload["documents"].items():
                 source = selected["brief_path"] if name == "brief" else str(Path(selected["brief_path"]).with_name("verification.md"))
                 inputs["documents"][name] = {"source_path": source, "content": content,

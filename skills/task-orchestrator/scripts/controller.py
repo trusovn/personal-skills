@@ -31,6 +31,7 @@ run_authority = _load_component("run_authority")
 candidate_checks = _load_component("candidate_checks")
 review_collection = _load_component("review_collection")
 acceptance_workflow = _load_component("acceptance_workflow")
+completion_workflow = _load_component("completion_workflow")
 operation_scheduling = _load_component("operation_scheduling")
 actor_lifecycle = _load_component("actor_lifecycle")
 input_revision = _load_component("input_revision")
@@ -71,6 +72,8 @@ revise_flow = run_authority.revise_flow
 inspect_candidate = candidate_checks.inspect_candidate
 check_candidate = candidate_checks.check_candidate
 check_collection = review_collection.check_collection
+complete_task = completion_workflow.complete_task
+record_issues = completion_workflow.record_issues
 status_run = operation_scheduling.status_run
 reserve_operation = operation_scheduling.reserve_operation
 launch_operation = actor_lifecycle.launch_operation
@@ -207,7 +210,19 @@ def build_parser() -> "argparse.ArgumentParser":  # type: ignore[name-defined]
             producer.add_argument('--request', required=True)
             producer.add_argument('--timeout-seconds', type=float, required=True)
         producer.set_defaults(handler=_cli_producer)
+    for command in ('record-issues', 'complete'):
+        completion_parser = subparsers.add_parser(command)
+        completion_parser.add_argument('--run-dir', required=True)
+        completion_parser.add_argument('--request', required=True)
+        completion_parser.set_defaults(handler=_cli_completion)
     return parser
+
+
+def _cli_completion(args):
+    handler = complete_task if args.command == 'complete' else record_issues
+    result = handler(Path(args.run_dir).resolve(), _storage_module.read_json(Path(args.request)))
+    print(json.dumps(result, sort_keys=True))
+    return int(result['status'] == 'refused')
 
 
 def _cli_producer(args):

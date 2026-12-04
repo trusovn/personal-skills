@@ -41,7 +41,7 @@ def _actor_prompt(assignment: dict[str, Any], inputs: dict[str, Any], policy: di
     )
     return (role_instructions + "Execute only this frozen assignment. Actor output is a claim, never authority. "
             "Respect frozen run_policy permissions and task scope. Do not commit, change policy, select another task, or edit controller records. "
-            "Review roles must not edit implementation. Always use a fresh session.\n"
+            "Review roles must not edit implementation or write the tracker. Only the coordinator records unchanged approved issues. Always use a fresh session.\n"
             "For preflight, check every task-required tool, dependency and installed skill in "
             "this execution environment. Report tools/dependencies/skills arrays of "
             "{name, status: passed|blocked, evidence}; use empty arrays only when no such "
@@ -154,6 +154,8 @@ def _admit_actor_outcome(run_dir: Path, ledger: dict[str, Any], operation: dict[
         ledger.setdefault("evidence", {})["preflight"] = {
             "status": "passed", "inputs_sha256": assignment["inputs_sha256"],
             "operation_id": assignment["operation_id"],
+            "path": f"actors/{assignment['operation_id']}/result.json",
+            "sha256": run_records.sha256_bytes((run_dir / f"actors/{assignment['operation_id']}/result.json").read_bytes()),
         }
         return None
     except (OSError, ValueError, KeyError, TypeError) as error:

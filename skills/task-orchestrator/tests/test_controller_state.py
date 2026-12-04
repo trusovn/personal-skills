@@ -897,6 +897,7 @@ class ControllerStateContractTest(unittest.TestCase):
     def test_stage_3_transition_tables_are_exhaustive(self):
         ledger_rules = load_rule_owner("ledger")
         run_edges = {
+            "completed": set(),
             "initialized": {"ready", "stopped"},
             "ready": {"running", "stopped"},
             "running": {"awaiting_inspection", "resumable", "stopped"},

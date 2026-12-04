@@ -28,12 +28,28 @@ responsibility with its helpers. Unmatched symbols and absent native counts stay
 unknown, never numeric zero or invented cross-symbol deltas. Do not build an
 attribution analyzer.
 
-With an already prepared pinned interpreter, invoke the active installation's
-launcher yourself:
+### Run the Python comparison
+
+From the target repository root, use this command for a project-local
+development profile:
 
 ```text
-<python> <same-installation-scripts>/measure_maintainability.py compare <affected-paths> --root <repo> --baseline <original-B.json> --output <fresh-R.json>
+python3 .agents/scripts/measure_maintainability.py compare <affected-paths> --root . --baseline <original-B.json> --output <fresh-R.json>
 ```
+
+For another active installation, use the absolute path to its own
+`scripts/measure_maintainability.py` and keep `--root` pointed at the target.
+Start with Python 3.11 or later. The launcher selects the prepared environment
+for this host and Python version, or uses the caller if its dependencies match
+the pins. It skips legacy `.quality/venv` and performs no installation.
+
+Before reporting the Python tooling unavailable, check the launcher at the
+resolved path and attempt the comparison there. If environment selection fails,
+check the handoff or a prior comparison command for the path to a prepared
+interpreter for this host. If available, retry with that interpreter and the
+same launcher. If the launcher is missing or the runtime still fails, record
+the path checked or the exact command and error. Give any emitted setup recipe
+to the environment owner.
 
 Use fresh named paths for both JSON and text siblings. Preserve B, I, all prior
 reports, unrelated user work, source and the real index. Record command, exact

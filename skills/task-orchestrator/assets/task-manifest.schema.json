@@ -10,12 +10,20 @@
     "tasks"
   ],
   "properties": {
-    "version": { "const": 1 },
-    "manifest_id": { "type": "string", "minLength": 1 },
+    "version": {
+      "const": 1
+    },
+    "manifest_id": {
+      "type": "string",
+      "minLength": 1
+    },
     "completed_task_ids": {
       "type": "array",
       "uniqueItems": true,
-      "items": { "type": "string", "minLength": 1 }
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     },
     "tasks": {
       "type": "array",
@@ -23,31 +31,85 @@
       "uniqueItems": true,
       "items": {
         "type": "object",
-        "required": ["id", "title", "brief_path", "allowed_paths"],
+        "required": [
+          "id",
+          "title",
+          "brief_path",
+          "allowed_paths"
+        ],
         "properties": {
-          "id": { "type": "string", "minLength": 1 },
-          "title": { "type": "string", "minLength": 1 },
-          "brief_path": { "type": "string", "minLength": 1 },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "brief_path": {
+            "type": "string",
+            "minLength": 1
+          },
           "dependencies": {
             "type": "array",
             "uniqueItems": true,
-            "items": { "type": "string", "minLength": 1 }
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
           },
           "allowed_paths": {
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "items": { "type": "string", "minLength": 1 }
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
           },
           "required_reviews": {
             "type": "array",
             "uniqueItems": true,
-            "items": { "enum": ["maintainability", "registry"] }
+            "items": {
+              "enum": [
+                "maintainability",
+                "registry"
+              ]
+            }
           },
           "required_checks": {
             "type": "array",
             "uniqueItems": true,
-            "items": { "type": "string", "minLength": 1 }
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "issue_tracker": {
+            "type": "object",
+            "required": [
+              "path",
+              "format",
+              "implementation_input",
+              "check_input"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "format": {
+                "type": "string",
+                "minLength": 1
+              },
+              "implementation_input": {
+                "type": "boolean"
+              },
+              "check_input": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false

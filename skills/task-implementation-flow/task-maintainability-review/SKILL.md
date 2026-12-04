@@ -77,6 +77,8 @@ Required when available:
 For original-baseline comparison, attribution, rationale dispositions, native
 checks and correction continuity, follow the required
 [measurement and evidence protocol](references/measurement-review.md).
+For Python, it gives the installed launcher command and how to check runtime
+availability on the current host.
 Read it before the first measurement or verdict. It extends this protocol and
 report; it does not create a review stage or replace semantic review.
 

@@ -17,6 +17,7 @@ from . import candidate_checks
 from . import review_collection
 from . import review_contracts
 from . import acceptance
+from . import issue_recording
 from . import run_storage as storage
 
 
@@ -41,8 +42,8 @@ def _conditional_reviews(run_dir, ledger, inputs):
     return records
 
 
-def acceptance_context(run_dir, ledger, inputs):
-    candidate = candidate_checks.load_current_candidate(run_dir, ledger, inputs)
+def acceptance_context(run_dir, ledger, inputs, *, tracker=None):
+    candidate = candidate_checks.load_current_candidate(run_dir, ledger, inputs, tracker=tracker)
     for document in inputs['documents'].values():
         source = Path(ledger['repository']) / document['source_path']
         if run_records.sha256_bytes(source.read_bytes()) != document.get('source_sha256', document['sha256']):
@@ -50,15 +51,17 @@ def acceptance_context(run_dir, ledger, inputs):
     if not run_records.current_readiness(ledger):
         raise ValueError('Current preflight required')
     checks = candidate_checks.current_checks(run_dir, ledger, candidate)
-    collection = review_collection.validate_current_collection(run_dir, ledger)
+    collection = review_collection.validate_current_collection(run_dir, ledger, tracker=tracker)
     references = {ledger['candidate_path']: run_records.sha256_bytes((run_dir / ledger['candidate_path']).read_bytes())}
     for stage in ('verify', 'semantic_review'):
         item = ledger['evidence'][stage]
         references[item['path']] = item['sha256']
     references.update(_conditional_reviews(run_dir, ledger, inputs))
-    tracker = Path(ledger['repository']) / 'docs/known-issues.md'
-    known_issues = {'path': 'docs/known-issues.md', 'content': tracker.read_text(),
-                    'sha256': run_records.sha256_bytes(tracker.read_bytes())} if tracker.is_file() else None
+    relative = issue_recording.tracker_configuration(inputs)['path']
+    path = Path(ledger['repository']) / relative
+    tracker_bytes = path.read_bytes() if path.is_file() else None
+    known_issues = {'path': relative, 'content': tracker_bytes.decode(),
+                    'sha256': run_records.sha256_bytes(tracker_bytes)} if tracker_bytes is not None else None
     return {'run_dir': str(run_dir.resolve()), 'candidate': candidate, 'checks': checks, 'collection': collection,
             'known_issue_tracker': known_issues,
             'evidence': references, 'findings': ledger.get('outstanding_findings', []),
@@ -124,7 +127,7 @@ def admit_acceptance(run_dir, ledger, operation, observed, result):
     return None
 
 
-def current_acceptance(run_dir, ledger):
+def current_acceptance(run_dir, ledger, *, tracker=None):
     evidence = run_records.evidence_view(ledger, 'acceptance')
     if evidence['status'] in {'missing', 'stale'} or not evidence.get('path'):
         return None
@@ -137,9 +140,9 @@ def current_acceptance(run_dir, ledger):
     if any(item['assignment']['stage'] in {'verify', 'semantic_review', 'acceptance'}
            for item in ledger['actor_operations'][ledger['actor_operations'].index(operation) + 1:]):
         return None
-    context = acceptance_context(run_dir, ledger, run_authority.load_frozen_inputs(run_dir, ledger))
+    context = acceptance_context(run_dir, ledger, run_authority.load_frozen_inputs(run_dir, ledger), tracker=tracker)
     launched = storage.read_json(run_dir / f"acceptance-inputs/{operation['operation_id']}.json")
-    if record['decision']['evidence'] != context['evidence'] or launched['known_issue_tracker'] != context['known_issue_tracker']:
+    if record['decision']['evidence'] != context['evidence'] or (tracker is None and launched['known_issue_tracker'] != context['known_issue_tracker']):
         raise ValueError('Acceptance proof is stale')
     return record
 

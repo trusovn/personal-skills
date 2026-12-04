@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import shutil
 import subprocess
 import sys
 import time
@@ -364,6 +365,10 @@ class ActorOperationsTest(ActorFixture, unittest.TestCase):
             self.assertEqual('replayed',load_controller().reserve_operation(run_dir,**operation['request'])['status'])
             self.assertEqual('replayed',controller.observe_operation(run_dir,operation['operation_id'])['status'])
             self.assertEqual(before,(run_dir/'ledger.json').read_bytes())
+        completion_run = self.root/'at-limit-completion'
+        shutil.copytree(run_dir, completion_run)
+        completion = self.completion_request(controller, completion_run)
+        self.assertEqual('completed', controller.complete_task(completion_run, completion)['status'])  # V-11a
         # At count three a genuinely failing required check authorizes no fourth correction.
         fail.touch()
         fourth_check=self.reserve(run_dir,'verify','failure-after-three')
@@ -373,6 +378,15 @@ class ActorOperationsTest(ActorFixture, unittest.TestCase):
         self.assertEqual('corrections_exhausted',refusal['reason'],refusal)
         self.assertEqual(before,(run_dir/'ledger.json').read_bytes())
         self.assertEqual(calls,len(self.invocations(fake)))
+        completion = self.completion_request(controller,run_dir)
+        self.assert_completion_refused(controller,run_dir,completion)  # V-11b
+        intervention = {'key':'exhaustion-completion','blocker':'corrections_exhausted',
+            'evidence':fourth_check['assignment']['operation_id'], 'operation_id':fourth_check['assignment']['operation_id'],
+            'required_action':'Relay failed required check and exhaustion to owner in active chat',
+            'event':'opened','text':'No fourth correction or completion authority'}
+        self.assertEqual('recorded',controller.record_intervention(run_dir,intervention)['status'])
+        self.assertEqual('recorded',controller.record_intervention(run_dir,dict(intervention,event='response',text='acknowledged'))['status'])
+        self.assert_completion_refused(load_controller(),run_dir,self.completion_request(controller,run_dir))  # V-11d
         self.assertFalse(controller.status_run(run_dir)['completion_eligible'])
         self.assertEqual('refused',self.reserve(run_dir,'implement','second-cycle-zero')['status'])
         self.assertIn('active chat',controller.status_run(run_dir)['chat_relay_action'])
@@ -521,7 +535,7 @@ print(json.dumps(result),flush=True)
                     self.assertEqual(3,len(self.invocations(fake)))
 
 
-    def producer_run(self, check_setup="", extra_checks=None, implementation_mode=None, allowed_paths=None, required_reviews=None, task_documents=None):
+    def producer_run(self, check_setup="", extra_checks=None, implementation_mode=None, allowed_paths=None, required_reviews=None, task_documents=None, issue_tracker=None, successor=False):
         counter = self.root / 'check-count'
         (self.repo / 'test_targeted.py').write_text(
             "from pathlib import Path\n"
@@ -538,10 +552,15 @@ print(json.dumps(result),flush=True)
         controller=load_controller()
         original_init=controller.init_run
         def initialize(run,policy_path,manifest_path,repository):
-            if allowed_paths or required_reviews or task_documents:
+            if allowed_paths or required_reviews or task_documents or issue_tracker or successor:
                 manifest=json.loads(manifest_path.read_text())
                 manifest['tasks'][0]['allowed_paths'].extend(allowed_paths or [])
                 if required_reviews: manifest['tasks'][0]['required_reviews']=required_reviews
+                if issue_tracker: manifest['tasks'][0]['issue_tracker']=issue_tracker
+                if successor:
+                    (self.repo/'tasks/T2.md').write_text('# T2: separate future task\n')
+                    manifest['tasks'].append({'id':'T2','title':'Future task','brief_path':'tasks/T2.md',
+                        'dependencies':['T1'],'allowed_paths':['next.txt'],'required_checks':[]})
                 manifest_path.write_text(json.dumps(manifest))
                 if task_documents:
                     brief=self.repo/manifest['tasks'][0]['brief_path']
@@ -684,6 +703,727 @@ print(json.dumps(result),flush=True)
         self.assertEqual('reserved', reserved['status'], reserved)
         self.launch(controller, run_dir, reserved, fake)
         return self.terminal(controller, run_dir, reserved['assignment']['operation_id']), fake, reserved
+
+    def completion_request(self, controller, run_dir):
+        status = controller.status_run(run_dir)
+        return {'expected_version': status['state_version'], 'task_id': 'T1',
+                'candidate_sha256': status['candidate_sha256'],
+                'decision_sha256': self.read_ledger(run_dir)['evidence']['acceptance']['sha256']}
+
+    def completion_journey(self, *, issue=False, tracker='docs/known-issues.md', input_kind=None, existing_tracker=True, tracker_content=None):
+        """Public stages, actual product failure/correction and independent rerun."""
+        config = {'path': tracker, 'format': 'markdown',
+                  'implementation_input': input_kind == 'implementation', 'check_input': input_kind == 'check'}
+        if issue and existing_tracker:
+            path = self.repo/tracker
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(tracker_content if tracker_content is not None else b'# Known issues\nExisting K-01 and its historical provenance.\n')
+            subprocess.run(['git', '-C', str(self.repo), 'add', tracker], check=True)
+            subprocess.run(['git', '-C', str(self.repo), 'commit', '-qm', 'reviewed tracker baseline'], check=True)
+        probe = "\nfrom product import calculate\nassert calculate(2)==4\n"
+        if input_kind:
+            probe += f"assert 'Existing K-01' in Path({tracker!r}).read_text()\n"
+        probe += f'\nimport time\nwhile Path({str(self.root / "hold-check")!r}).exists(): time.sleep(.01)\n'
+        controller, run_dir, producer, counter = self.producer_run(probe,
+            implementation_mode={'edits': {'product.py': 'def calculate(x):\n    return 0\n'}},
+            allowed_paths=['product.py', tracker, '__pycache__/evaluated.py'], issue_tracker=config, successor=True,
+            task_documents={'brief':'# T1\nAC: calculate(2) returns 4 and the existing marker check passes. Preserve owner work.\nOptional terminal diagnostic formatting may be deferred when bounded; a missing newline is a non-material formatting defect, not a required AC. Existing string consumers accept it.\n',
+                'verification':'Source brief: T1.md\nRun the configured real behavior check, independent rerun and optional diagnostic observation.\n'})
+        self.assertEqual('passed', controller.inspect_candidate(run_dir, producer)['status'])
+        check = self.reserve(run_dir, 'verify', 'defective-check')
+        self.assertEqual('failed', controller.check_candidate(run_dir, check['assignment'], timeout_seconds=5)['status'])
+        self.assertEqual('refused', controller.complete_task(run_dir, {
+            'expected_version': self.read_ledger(run_dir)['revision'], 'task_id': 'T1',
+            'candidate_sha256': self.read_ledger(run_dir)['candidate_sha256'], 'decision_sha256': '0'*64})['status'])
+        corrected = 'def calculate(x):\n    return x*2\n'
+        if input_kind == 'implementation':
+            corrected = f'from pathlib import Path\ndef calculate(x):\n    return x*2 if "Existing K-01" in Path({tracker!r}).read_text() else 0\n'
+        if issue:
+            corrected += '\ndef diagnostic():\n    return "calculated"\n'
+        self.correct_and_recheck(controller, run_dir, 'actual-code-fix',
+            {'edits': {'product.py': corrected}}, reason='check_failed')
+        findings = []
+        if issue:
+            observed = subprocess.run([sys.executable, '-c', 'import sys; from product import diagnostic; sys.stdout.write(diagnostic())'],
+                cwd=self.repo, capture_output=True, check=True)
+            self.assertEqual(b'calculated', observed.stdout)
+            self.assertFalse(observed.stdout.endswith(b'\n'))
+            finding = self.finding(evidence='real local terminal probe: product.diagnostic() writes b"calculated" without a trailing newline')
+            finding.update(requirement='Optional diagnostic formatting; not a required AC',
+                context='Optional terminal diagnostic lacks a newline; bounded formatting effect, existing string consumers accept it')
+            findings = [finding]
+        self.assertIsNone(self.collect(controller, run_dir, {'findings': findings})[0]['blocker'])
+        decision = {'dispositions': [self.disposition('known_issue', trigger='product.diagnostic() written to the optional terminal',
+            evidence=findings[0]['evidence'], consequence='missing trailing newline', boundary='product.py diagnostic output')]} if issue else {}
+        self.assertIsNone(self.accept(controller, run_dir, {'decision': decision})[0]['blocker'])
+        return controller, run_dir, counter
+
+    def assert_completion_refused(self, controller, run_dir, request):
+        before = (run_dir/'ledger.json').read_bytes()
+        workspace = controller._git_module.capture_candidate_workspace(self.repo, ['__pycache__/evaluated.py'])
+        result = controller.complete_task(run_dir, request)
+        self.assertEqual('refused', result['status'], result)
+        self.assertEqual(before, (run_dir/'ledger.json').read_bytes())
+        self.assertEqual(workspace, controller._git_module.capture_candidate_workspace(self.repo, ['__pycache__/evaluated.py']))
+        self.assertFalse((run_dir/'completion.json').exists())
+        return result
+
+    def test_completion_v01_public_correction_gate_and_exact_replay(self):
+        controller, run_dir, counter = self.completion_journey()
+        request = self.completion_request(controller, run_dir)
+        before_head = controller._git_module.capture_head(self.repo)
+        result = controller.complete_task(run_dir, request)
+        self.assertEqual('completed', result['status'], result)
+        before = (run_dir/'ledger.json').read_bytes()
+        self.assertEqual(result, load_controller().complete_task(run_dir, request))
+        self.assertEqual(before, (run_dir/'ledger.json').read_bytes())
+        self.assertEqual(b'xxx', counter.read_bytes())
+        self.assertEqual([], result['completion']['known_issues'])
+        self.assertFalse((self.repo/'docs/known-issues.md').exists())
+        self.assertEqual(before_head, controller._git_module.capture_head(self.repo))
+        status = load_controller().status_run(run_dir)
+        self.assertEqual('completed', status['state'])
+        self.assertEqual(1, status['correction_count'])
+        self.assertEqual('refused', self.reserve(run_dir, 'implement', 'no-next-task')['status'])
+        self.assertEqual([], self.read_ledger(run_dir)['completed_task_ids'])
+        manifest=json.loads((run_dir/'task-manifest.json').read_text())
+        self.assertEqual(['T1'],manifest['tasks'][1]['dependencies'])
+        self.assertFalse((self.repo/'next.txt').exists())
+        self.assertTrue(all(item['assignment']['task_id']=='T1' for item in self.read_ledger(run_dir)['actor_operations']))
+
+    def test_completion_v02_v03_stored_record_and_history_matrix(self):
+        controller, run_dir, counter = self.completion_journey(issue=True)
+        request = self.completion_request(controller, run_dir)
+        decision = run_dir/self.read_ledger(run_dir)['evidence']['acceptance']['path']
+        approved = decision.read_bytes()
+        accepted_head = controller._git_module.capture_head(self.repo)
+        for operation in self.read_ledger(run_dir)['actor_operations']:
+            if operation['assignment']['stage'] in {'semantic_review', 'acceptance'}:
+                prompt = (run_dir/'actors'/operation['operation_id']/'prompt.txt').read_text()
+                self.assertIn('Review roles must not edit implementation or write the tracker', prompt)
+                self.assertFalse(operation['assignment']['can_change_files'])
+        self.assert_completion_refused(controller, run_dir, request)  # V-03a
+        # A receipt cannot substitute for stored content.
+        (run_dir/'recording-receipt.json').write_text('{"status":"passed"}')
+        self.assert_completion_refused(controller, run_dir, request)
+        owner = controller.completion_workflow.issue_recording
+        with mock.patch.object(Path, 'replace', side_effect=OSError('fixture write denied')):
+            failed = controller.record_issues(run_dir, request)
+        self.assertEqual('refused', failed['status'], failed)  # V-03b
+        self.assertIn('write denied', failed['reason'])
+        recorded = controller.record_issues(run_dir, request)
+        self.assertEqual('recorded', recorded['status'], recorded)
+        tracker = self.repo/'docs/known-issues.md'
+        stored = tracker.read_bytes()
+        self.assertTrue(stored.startswith(b'# Known issues\nExisting K-01'))
+        self.assertEqual(recorded, load_controller().record_issues(run_dir, request))
+        self.assertEqual(stored, tracker.read_bytes())
+        self.assertEqual(1, stored.count(b'issue F-01 begin'))
+        # Each field is distinct required policy information, not a receipt label.
+        fields = ('Task', 'Finding', 'id', 'acceptance_operation_id', 'session_id', 'candidate_sha256',
+                  'trigger', 'consequence', 'evidence', 'impact', 'likelihood', 'boundary',
+                  'compatible_consumers', 'rationale', 'follow_up', 'reassess_when', 'History 1')
+        for field in fields:
+            with self.subTest(case='V-03c-j', field=field):
+                text = stored.decode(); marker = '- **'+field+':**\n'
+                start = text.index(marker); end = text.find('\n- **', start+len(marker))
+                if end == -1: end = text.index('<!-- task-orchestrator:issue F-01 end -->', start)
+                for replacement in ('', marker+'  > unauthorized broader disposition\n'):
+                    tracker.write_text(text[:start]+replacement+text[end:])
+                    self.assert_completion_refused(controller, run_dir, request)
+                    tracker.write_bytes(stored)
+        for name, changed in [('partial', stored[:50]), ('duplicate', stored+stored), ('different-id', stored.replace(b'F-01', b'F-02')),
+                              ('deleted-history', stored.replace(b'Existing K-01', b'deleted')),
+                              ('broader-rationale', stored.replace(b'compatible', b'all possible future'))]:
+            with self.subTest(case=name):
+                tracker.write_bytes(changed)
+                self.assert_completion_refused(controller, run_dir, request)
+                tracker.write_bytes(stored)
+        self.assertEqual(approved, decision.read_bytes())
+        self.assertEqual('completed', controller.complete_task(run_dir, request)['status'])
+        self.assertEqual(b'xxx', counter.read_bytes())
+        self.assertEqual(approved, decision.read_bytes())
+        self.assertEqual(accepted_head, controller._git_module.capture_head(self.repo))
+        self.assertFalse((self.repo/'next.txt').exists())
+
+    def test_completion_v04_repository_tracker_and_unsupported_format(self):
+        controller, run_dir, _ = self.completion_journey(issue=True, tracker='issues.md')
+        request = self.completion_request(controller, run_dir)
+        self.assertEqual('recorded', controller.record_issues(run_dir, request)['status'])
+        self.assertEqual('completed', controller.complete_task(run_dir, request)['status'])
+        self.assertFalse((self.repo/'docs/known-issues.md').exists())
+        ledger = self.read_ledger(run_dir)
+        prior = (self.repo/'issues.md').read_text().replace('  > T1\n', '  > other-task\n')
+        with self.assertRaisesRegex(ValueError, 'different task/approval'):
+            controller.completion_workflow.issue_recording.expected_tracker(ledger, {'known_issue_tracker': {'content':prior}})
+        inputs = {'allowed_paths': ['issues.csv'], 'documents': {}, 'issue_tracker': {
+            'path': 'issues.csv', 'format': 'csv', 'implementation_input': False, 'check_input': False}}
+        with self.assertRaisesRegex(ValueError, 'Unsupported tracker format'):
+            controller.completion_workflow.issue_recording.tracker_path(self.repo, inputs)
+        inputs['issue_tracker'].update(path='outside.md', format='markdown')
+        with self.assertRaisesRegex(ValueError, 'outside approved scope'):
+            controller.completion_workflow.issue_recording.tracker_path(self.repo, inputs)
+
+    def test_completion_v05_public_tracker_exception_drift_matrix(self):
+        controller, run_dir, _ = self.completion_journey(issue=True)
+        request = self.completion_request(controller, run_dir)
+        self.assertEqual('recorded', controller.record_issues(run_dir, request)['status'])
+        tracked = self.repo/'allowed.txt'; original = tracked.read_bytes()
+        head = controller._git_module.capture_head(self.repo)
+        mutations = [
+            ('V-05e', self.repo/'product.py', b'def calculate(x): return 77\n'),
+            ('V-05f', self.repo/'test_targeted.py', b'raise RuntimeError("changed configuration")\n'),
+            ('V-05g', self.repo/'new-visible-input', b'concurrent visible input'),
+            ('V-05j', self.repo/'tasks/T1.md', b'unauthorized task source'),
+            ('V-05k', self.repo/'out-of-scope', b'outside scope'),
+            ('V-05m', self.repo/'__pycache__/evaluated.py', b'explicit ignored input')]
+        for row, path, changed in mutations:
+            with self.subTest(case=row):
+                before = path.read_bytes() if path.exists() else None
+                path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(changed)
+                self.assert_completion_refused(controller, run_dir, request)
+                if before is None: path.unlink()
+                else: path.write_bytes(before)
+        subprocess.run(['git','-C',str(self.repo),'add','allowed.txt'], check=True)
+        self.assert_completion_refused(controller, run_dir, request)  # V-05h
+        subprocess.run(['git','-C',str(self.repo),'reset','-q','HEAD','--','allowed.txt'], check=True)
+        subprocess.run(['git','-C',str(self.repo),'commit','--allow-empty','-qm','concurrent head'], check=True)
+        self.assert_completion_refused(controller, run_dir, request)  # V-05i
+        subprocess.run(['git','-C',str(self.repo),'reset','--soft',head], check=True)
+        (self.repo/'__pycache__/irrelevant.py').write_text('generated output')
+        self.assertEqual('completed', controller.complete_task(run_dir, request)['status'])  # V-05n
+        self.assertEqual(original, tracked.read_bytes())
+
+    def test_completion_v05_input_tracker_requires_fresh_affected_evidence(self):
+        for kind in ('implementation', 'check'):
+            with self.subTest(case='V-05c/d', kind=kind):
+                case = self.independent_case()
+                controller, run_dir, _ = case.completion_journey(issue=True, input_kind=kind)
+                request = case.completion_request(controller, run_dir)
+                self.assertEqual('refused', controller.record_issues(run_dir, request)['status'])
+                case.assert_completion_refused(controller, run_dir, request)
+                # The real command reads the tracker. Fresh affected stages can recover.
+                producer = next(op for op in reversed(case.read_ledger(run_dir)['actor_operations'])
+                                if op['assignment']['stage'] == 'correction')
+                self.assertEqual('passed', controller.inspect_candidate(run_dir, producer['operation_id'])['status'])
+                check = case.reserve(run_dir, 'verify', 'tracker-input-fresh-check')
+                self.assertEqual('passed', controller.check_candidate(run_dir, check['assignment'], timeout_seconds=5)['status'])
+                self.assertIsNone(case.collect(controller, run_dir, key='tracker-input-fresh-collection')[0]['blocker'])
+                self.assertIsNone(case.accept(controller, run_dir, {'decision': {'dispositions': [case.disposition('known_issue')]}}, key='tracker-input-fresh-acceptance')[0]['blocker'])
+                fresh = case.completion_request(controller, run_dir)
+                # Stored issue already records the unchanged original approval/history.
+                result = controller.complete_task(run_dir, fresh)
+                self.assertEqual('completed', result['status'], result)
+
+    def test_completion_v07_required_evidence_status_and_identity_matrix(self):
+        controller, run_dir, _ = self.completion_journey()
+        request = self.completion_request(controller, run_dir)
+        original = (run_dir/'ledger.json').read_bytes()
+        for stage in ('preflight', 'implement', 'verify', 'semantic_review', 'acceptance'):
+            for status in ('absent', 'missing', 'failed', 'stale', 'blocked', 'inconclusive', 'not_run'):
+                with self.subTest(case='V-07', stage=stage, status=status):
+                    ledger = json.loads(original)
+                    if status == 'absent': ledger['evidence'].pop(stage)
+                    else: ledger['evidence'][stage]['status'] = status
+                    (run_dir/'ledger.json').write_text(json.dumps(ledger))
+                    self.assert_completion_refused(controller, run_dir, request)
+                    (run_dir/'ledger.json').write_bytes(original)
+        for field in ('run_id', 'inputs_sha256', 'policy_sha256', 'flow_sha256', 'candidate_sha256'):
+            with self.subTest(case='V-07n', field=field):
+                ledger = json.loads(original); ledger[field] = 'b'*64
+                (run_dir/'ledger.json').write_text(json.dumps(ledger))
+                before = (run_dir/'ledger.json').read_bytes()
+                self.assertEqual('refused', controller.complete_task(run_dir, request)['status'])
+                self.assertEqual(before, (run_dir/'ledger.json').read_bytes())
+                (run_dir/'ledger.json').write_bytes(original)
+        self.assertEqual('completed', controller.complete_task(run_dir, request)['status'])
+
+    def test_completion_v08_retained_proof_matrix(self):
+        controller, run_dir, _ = self.completion_journey()
+        request = self.completion_request(controller, run_dir)
+        ledger = self.read_ledger(run_dir)
+        paths = [ledger['candidate_path'], ledger['evidence']['preflight']['path'],
+                 ledger['evidence']['verify']['path'], ledger['evidence']['semantic_review']['path'],
+                 ledger['evidence']['acceptance']['path']]
+        check = json.loads((run_dir/ledger['evidence']['verify']['path']).read_text())
+        collection = json.loads((run_dir/ledger['evidence']['semantic_review']['path']).read_text())
+        rerun_path = collection['report']['rerun_path']
+        rerun = json.loads((run_dir/rerun_path).read_text())
+        paths.append(rerun_path)
+        for record in (check, rerun):
+            paths.append(record['execution_path'])
+            execution = json.loads((run_dir/record['execution_path']).read_text())
+            paths += [outcome[stream+'_path'] for outcome in execution['outcomes'] for stream in ('stdout', 'stderr')]
+        paths += [f"actors/{ledger['evidence'][stage]['operation_id']}/result.state.json"
+                  for stage in ('preflight','implement','semantic_review','acceptance')]
+        for relative in dict.fromkeys(paths):
+            with self.subTest(case='V-08', path=relative):
+                path = run_dir/relative; raw = path.read_bytes()
+                for action in ('replace', 'missing'):
+                    if action == 'replace': path.write_bytes(b'{}')
+                    else: path.unlink()
+                    self.assert_completion_refused(controller, run_dir, request)
+                    path.write_bytes(raw)
+        self.assertEqual('completed', controller.complete_task(run_dir, request)['status'])
+
+    def completion_process(self, run_dir, request, *, command='complete', boundary='', gate=None):
+        request_path = self.root/('completion-request-'+str(time.monotonic_ns())+'.json')
+        request_path.write_text(json.dumps(request))
+        source = '''
+import json, sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1]); import controller
+run=Path(sys.argv[2]); request=json.loads(Path(sys.argv[3]).read_text())
+command,boundary,gate=sys.argv[4:7]
+if gate:
+    Path(gate+'.'+str(__import__('os').getpid())).touch()
+    while not Path(gate).exists(): time.sleep(.01)
+def pause(name='checkpoint'):
+    (run/name).touch()
+    deadline=time.monotonic()+10
+    while not (run/('release-'+name)).exists():
+        if time.monotonic()>deadline: raise RuntimeError('checkpoint timeout: '+name)
+        time.sleep(.01)
+publish=controller._storage_module.publish_or_reuse_bytes
+def wrapped(path,content):
+    if path.name=='completion.json' and boundary=='before-publication': pause()
+    publish(path,content)
+    if path.name=='completion.json' and boundary=='after-publication': pause()
+    if path.name=='completion.json' and boundary=='archive-after-publication': pause('publication-checkpoint')
+controller._storage_module.publish_or_reuse_bytes=wrapped
+save=controller.run_records.save_actor_ledger
+def saved(root,ledger):
+    if ledger.get('completion') and boundary=='before-state': pause()
+    save(root,ledger)
+    if ledger.get('completion') and boundary=='after-state': pause()
+    if ledger.get('completion') and boundary=='archive-after-state': pause('publication-checkpoint')
+controller.run_records.save_actor_ledger=saved
+archive=controller.completion_workflow._archive_refused_publication
+def archived(root):
+    if boundary.startswith('archive-'): pause()
+    return archive(root)
+controller.completion_workflow._archive_refused_publication=archived
+owner=controller.completion_workflow.issue_recording
+write=owner.write_tracker
+def written(path,content):
+    if boundary=='before-recording': pause()
+    write(path,content)
+    if boundary=='after-recording': pause()
+owner.write_tracker=written
+handler=controller.complete_task if command=='complete' else controller.record_issues
+print(json.dumps(handler(run,request)),flush=True)
+'''
+        return subprocess.Popen([sys.executable, '-c', source, str(fixtures.CONTROLLER_PATH.parent), str(run_dir),
+            str(request_path), command, boundary, str(gate) if gate else ''], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            start_new_session=True)
+
+    def test_completion_f03_refusal_archival_serializes_exact_retry(self):
+        for boundary in ('archive-after-publication', 'archive-after-state'):
+            with self.subTest(boundary=boundary):
+                case = self.independent_case()
+                controller, run_dir, _ = case.completion_journey()
+                request = case.completion_request(controller, run_dir)
+                before = (run_dir/'ledger.json').read_bytes()
+                product = case.repo/'product.py'; original = product.read_bytes()
+                process = case.completion_process(run_dir, request, boundary=boundary)
+                try:
+                    case.wait_file(run_dir/'publication-checkpoint')
+                    product.write_text('def calculate(x): return 99\n')
+                    (run_dir/'release-publication-checkpoint').touch()
+                    case.wait_file(run_dir/'checkpoint')
+                    product.write_bytes(original)
+                    contending = load_controller().complete_task(run_dir, request)
+                finally:
+                    (run_dir/'release-checkpoint').touch()
+                    try:
+                        stdout, stderr = process.communicate(timeout=12)
+                    finally:
+                        if process.poll() is None:
+                            process.kill(); process.communicate(timeout=5)
+                    with self.assertRaises(ProcessLookupError): os.killpg(process.pid, 0)
+                    self.assertTrue(process.stdout.closed and process.stderr.closed)
+                self.assertEqual(0, process.returncode, stderr)
+                self.assertEqual('refused', contending['status'], contending)
+                refused = json.loads(stdout)
+                self.assertEqual('refused', refused['status'], refused)
+                self.assertEqual(before, (run_dir/'ledger.json').read_bytes())
+                self.assertFalse((run_dir/'completion.json').exists())
+                archived = (run_dir/refused['retained_path']).read_bytes()
+                result = load_controller().complete_task(run_dir, request)
+                self.assertEqual('completed', result['status'], result)
+                self.assertEqual(archived, (run_dir/'completion.json').read_bytes())
+                durable = (run_dir/'ledger.json').read_bytes(), (run_dir/'completion.json').read_bytes()
+                self.assertEqual(result, load_controller().complete_task(run_dir, request))
+                self.assertEqual(durable, ((run_dir/'ledger.json').read_bytes(), (run_dir/'completion.json').read_bytes()))
+
+    def test_completion_v09_contention_and_concurrent_recording_drift(self):
+        controller, run_dir, _ = self.completion_journey(issue=True)
+        request = self.completion_request(controller, run_dir)
+        original_product = (self.repo/'product.py').read_bytes()
+        process = self.completion_process(run_dir, request, command='record', boundary='after-recording')
+        try:
+            self.wait_file(run_dir/'checkpoint')
+            # A real independent process writes evaluated code during recording.
+            subprocess.run([sys.executable, '-c', 'from pathlib import Path; Path("product.py").write_text("concurrent edit")'], cwd=self.repo, check=True)
+        finally:
+            process.kill(); process.communicate(timeout=5)
+        self.assert_completion_refused(controller, run_dir, request)
+        (self.repo/'product.py').write_bytes(original_product)
+        gate = self.root/'completion-go'
+        processes = [self.completion_process(run_dir, request, gate=gate) for _ in range(2)]
+        try:
+            for process in processes: self.wait_file(Path(str(gate)+'.'+str(process.pid)))
+            gate.touch()
+            results = [json.loads(process.communicate(timeout=8)[0]) for process in processes]
+        finally:
+            for process in processes:
+                if process.poll() is None: process.kill(); process.communicate(timeout=5)
+        self.assertTrue(any(item['status']=='completed' for item in results), results)
+        self.assertEqual(1, len(list(run_dir.glob('completion.json'))))
+        self.assertEqual(1, self.read_ledger(run_dir)['correction_cycle'])
+
+    def test_completion_v10_real_process_interruption_and_reconciliation(self):
+        for boundary in ('before-publication', 'after-publication', 'after-state', 'before-recording', 'after-recording'):
+            with self.subTest(case='V-10', boundary=boundary):
+                case = self.independent_case(); recording = 'recording' in boundary
+                controller, run_dir, _ = case.completion_journey(issue=recording)
+                request = case.completion_request(controller, run_dir)
+                before = case.read_ledger(run_dir)
+                process = case.completion_process(run_dir, request, command='record' if recording else 'complete', boundary=boundary)
+                try: case.wait_file(run_dir/'checkpoint')
+                finally: process.kill(); process.communicate(timeout=5)
+                fresh = load_controller()
+                if recording:
+                    self.assertEqual('recorded', fresh.record_issues(run_dir, request)['status'])
+                self.assertEqual('completed', fresh.complete_task(run_dir, request)['status'])
+                durable = (run_dir/'completion.json').read_bytes()
+                self.assertEqual('completed', load_controller().complete_task(run_dir, request)['status'])
+                self.assertEqual(durable, (run_dir/'completion.json').read_bytes())
+                after = case.read_ledger(run_dir)
+                for field in ('correction_cycle', 'actor_operations', 'outstanding_findings'):
+                    self.assertEqual(before.get(field), after.get(field))
+
+    def test_completion_f01_live_drift_during_publication_and_persistence(self):
+        for boundary, mutation in ((boundary, mutation)
+                for boundary in ('before-publication', 'after-publication', 'before-state', 'after-state')
+                for mutation in ('product.py', 'test_targeted.py', 'tasks/T1.md',
+                                 '__pycache__/evaluated.py', 'docs/known-issues.md',
+                                 'retained-proof', 'index', 'HEAD')):
+            with self.subTest(boundary=boundary, mutation=mutation):
+                case = self.independent_case()
+                controller, run_dir, _ = case.completion_journey(issue=True)
+                request = case.completion_request(controller, run_dir)
+                self.assertEqual('recorded', controller.record_issues(run_dir, request)['status'])
+                before = case.read_ledger(run_dir)
+                targets = {'retained-proof': run_dir/before['evidence']['verify']['path'],
+                           'index': case.repo/'.git/index', 'HEAD': case.repo/'.git/refs/heads'/
+                           subprocess.check_output(['git', '-C', str(case.repo), 'branch', '--show-current'], text=True).strip()}
+                product = targets.get(mutation, case.repo/mutation)
+                original = product.read_bytes() if product.exists() else None
+                process = case.completion_process(run_dir, request, boundary=boundary)
+                try:
+                    case.wait_file(run_dir/'checkpoint')
+                    if mutation == 'index':
+                        subprocess.run(['git', '-C', str(case.repo), 'add', 'allowed.txt'], check=True)
+                    elif mutation == 'HEAD':
+                        subprocess.run(['git', '-C', str(case.repo), 'commit', '--allow-empty', '-qm', 'concurrent head'], check=True)
+                    else:
+                        product.parent.mkdir(parents=True, exist_ok=True)
+                        product.write_bytes(b'def calculate(x): return 99\n')
+                    (run_dir/'release-checkpoint').touch()
+                    stdout, stderr = process.communicate(timeout=15)
+                    self.assertEqual(0, process.returncode, stderr)
+                finally:
+                    if process.poll() is None:
+                        process.kill(); process.communicate(timeout=5)
+                result = json.loads(stdout)
+                self.assertEqual('refused', result['status'], result)
+                after = case.read_ledger(run_dir)
+                self.assertNotEqual('completed', after['state'])
+                self.assertEqual(before, after)
+                # Preserve rejected proof without exposing a completion publication.
+                self.assertFalse((run_dir/'completion.json').exists())
+                retained = (run_dir/result['retained_path']).read_bytes()
+                self.assertEqual('refused', load_controller().complete_task(run_dir, request)['status'])
+                if original is None: product.unlink()
+                else: product.write_bytes(original)
+                self.assertEqual('completed', load_controller().complete_task(run_dir, request)['status'])
+                self.assertEqual(retained, (run_dir/'completion.json').read_bytes())
+
+    def test_completion_f04_failed_rollback_preserves_referenced_publication(self):
+        controller, run_dir, _ = self.completion_journey()
+        request = self.completion_request(controller, run_dir)
+        product = self.repo / 'allowed.txt'
+        original_product = product.read_bytes()
+        storage = controller.completion_workflow.storage
+        ledger_path = run_dir / 'ledger.json'
+        publication = run_dir / 'completion.json'
+        write_json = storage.atomic_write_json
+
+        def fail_rollback(path, value):
+            if path == ledger_path and value.get('completion') is None:
+                raise OSError('injected rollback write failure')
+            write_json(path, value)
+            if path == ledger_path:
+                product.write_bytes(b'drift after completion ledger persistence\n')
+
+        with mock.patch.object(storage, 'atomic_write_json', side_effect=fail_rollback):
+            result = controller.complete_task(run_dir, request)
+        self.assertEqual('refused', result['status'])
+        self.assertEqual('completion.json', result['retained_path'])
+        self.assertIn('rollback write failure', result['reason'])
+        self.assertFalse((run_dir / 'refused-completions').exists())
+        ledger = self.read_ledger(run_dir)
+        self.assertEqual('completed', ledger['state'])
+        retained = publication.read_bytes()
+        self.assertEqual(ledger['completion']['sha256'], controller.run_records.sha256_bytes(retained))
+        refused = load_controller().complete_task(run_dir, request)
+        self.assertEqual('refused', refused['status'])
+        self.assertIn(refused['reason'], result['reason'])
+
+        product.write_bytes(original_product)
+        replay = load_controller().complete_task(run_dir, request)
+        self.assertEqual('completed', replay['status'], replay)
+        self.assertEqual(retained, publication.read_bytes())
+        self.assertEqual(ledger, self.read_ledger(run_dir))
+
+    def test_completion_f02_tracker_representation_preserved(self):
+        for tracker, original in (
+                ('docs/known-issues.md', b'# Known issues\r\nExisting K-01 history.\r\n'),
+                ('issues.md', b'# Known issues\nExisting K-01 history.\r\nTail\r'),
+                ('issues.md', b'# Known issues\rExisting K-01 history.\r')):
+            with self.subTest(tracker=tracker, original=original):
+                case = self.independent_case()
+                controller, run_dir, _ = case.completion_journey(
+                    issue=True, tracker=tracker, tracker_content=original)
+                request = case.completion_request(controller, run_dir)
+                self.assertEqual('recorded', controller.record_issues(run_dir, request)['status'])
+                stored = (case.repo/tracker).read_bytes()
+                self.assertTrue(stored.startswith(original))
+                self.assertEqual('recorded', load_controller().record_issues(run_dir, request)['status'])
+                self.assertEqual(stored, (case.repo/tracker).read_bytes())
+                self.assertEqual('completed', load_controller().complete_task(run_dir, request)['status'])
+                # Existing managed entries also retain stable IDs across newline representations.
+                adapter = controller.completion_workflow.issue_recording
+                ledger = case.read_ledger(run_dir)
+                for newline in ('\r\n', '\r'):
+                    previous = stored.decode().replace('\r\n', '\n').replace('\r', '\n').replace('\n', newline)
+                    rebuilt = adapter.expected_tracker(ledger, {'known_issue_tracker': {'content': previous}})
+                    self.assertEqual(1, rebuilt.count(b' begin -->'))
+                    self.assertTrue(rebuilt.startswith(original.decode().replace('\r\n', '\n').replace('\r', '\n').replace('\n', newline).encode()))
+
+
+    def test_completion_v10_conflict_drift_and_missing_publication(self):
+        controller, run_dir, _ = self.completion_journey()
+        request = self.completion_request(controller, run_dir)
+        path = run_dir/'completion.json'
+        path.write_text('{partial')
+        before = path.read_bytes()
+        self.assertEqual('refused', controller.complete_task(run_dir, request)['status'])
+        self.assertEqual(before, path.read_bytes()); path.unlink()
+        process = self.completion_process(run_dir, request, boundary='after-publication')
+        try: self.wait_file(run_dir/'checkpoint')
+        finally: process.kill(); process.communicate(timeout=5)
+        retained = path.read_bytes(); product = self.repo/'product.py'; old = product.read_bytes()
+        product.write_text('changed during replacement')
+        self.assertEqual('refused', load_controller().complete_task(run_dir, request)['status'])
+        self.assertEqual(retained, path.read_bytes()); product.write_bytes(old)
+        self.assertEqual('completed', controller.complete_task(run_dir, request)['status'])
+        path.unlink()
+        self.assertEqual('refused', controller.complete_task(run_dir, request)['status'])
+        self.assertFalse(path.exists())
+
+    def test_completion_v05a_new_tracker_and_v12_cli_schema(self):
+        controller, run_dir, _ = self.completion_journey(issue=True, existing_tracker=False)
+        request = self.completion_request(controller, run_dir)
+        path = self.root/'completion-cli-request.json'; path.write_text(json.dumps(request))
+        for command in ('record-issues', 'record-issues', 'complete', 'complete'):
+            cli = subprocess.run([sys.executable, str(fixtures.CONTROLLER_PATH), command,
+                '--run-dir', str(run_dir), '--request', str(path)], capture_output=True, text=True)
+            self.assertEqual(0, cli.returncode, cli.stderr+'\n'+cli.stdout)
+        record = json.loads((run_dir/'completion.json').read_text())
+        schema = json.loads((fixtures.CONTROLLER_PATH.parents[1]/'assets/completion.schema.json').read_text())
+        validator = Draft202012Validator(schema); validator.validate(record)
+        for field, value in (('candidate_sha256','bad'), ('decision_path','../outside'),
+                             ('correction_count',4), ('known_issues',None), ('recording',{})):
+            with self.subTest(case='V-12c', field=field), self.assertRaises(ValidationError):
+                validator.validate(dict(record, **{field:value}))
+        manifest = json.loads((run_dir/'task-manifest.json').read_text())
+        validator = Draft202012Validator(json.loads((fixtures.CONTROLLER_PATH.parents[1]/'assets/task-manifest.schema.json').read_text()))
+        validator.validate(manifest)
+        for field,value in (('implementation_input','no'), ('check_input',1), ('path',''), ('format',None)):
+            invalid = json.loads(json.dumps(manifest)); invalid['tasks'][0]['issue_tracker'][field] = value
+            with self.subTest(case='V-12c',field=field), self.assertRaises(ValidationError): validator.validate(invalid)
+            with self.subTest(case='V-12c-runtime',field=field), self.assertRaises(ValueError):
+                controller.validate_task_manifest(self.policy(), invalid, self.repo)
+
+    def test_completion_v06_tracker_scope_revision_and_fresh_public_stages(self):
+        fake = self.actor()
+        (self.repo/'test_targeted.py').write_text('import unittest\nclass Check(unittest.TestCase):\n    def test_behavior(self):\n        from pathlib import Path\n        self.assertEqual("local implementation marker\\n", Path("allowed.txt").read_text())\n')
+        controller, run_dir = self.create_initialized_run()
+        self.preflight(controller, run_dir, fake)
+        request = self.revision_request(run_dir)
+        config = {'path':'docs/known-issues.md','format':'markdown','implementation_input':False,'check_input':False}
+        request['payload']['manifest']['tasks'][0]['issue_tracker'] = config
+        request['payload']['manifest']['tasks'][0]['allowed_paths'].append(config['path'])
+        self.bind_owner(request)
+        stale = dict(request, expected_version=1); self.bind_owner(stale)
+        before = (run_dir/'ledger.json').read_bytes()
+        self.assertEqual('refused',controller.revise_inputs(run_dir, stale)['status'])
+        self.assertEqual(before,(run_dir/'ledger.json').read_bytes())
+        result = controller.revise_inputs(run_dir, request)
+        self.assertEqual('revised',result['status'],result)
+        self.assertFalse(controller.status_run(run_dir)['readiness_current'])
+        self.preflight(controller,run_dir,fake,key='revised-preflight')
+        producer = self.reserve(run_dir,'implement','revised-implementation')
+        self.launch(controller,run_dir,producer,fake)
+        self.assertIsNone(self.terminal(controller,run_dir,producer['assignment']['operation_id'])['blocker'])
+        self.assertEqual('passed',controller.inspect_candidate(run_dir,producer['assignment']['operation_id'])['status'])
+        check = self.reserve(run_dir,'verify','revised-check')
+        self.assertEqual('passed',controller.check_candidate(run_dir,check['assignment'],timeout_seconds=5)['status'])
+        self.assertIsNone(self.collect(controller,run_dir,{'findings':[self.finding()]})[0]['blocker'])
+        self.assertIsNone(self.accept(controller,run_dir,{'decision':{'dispositions':[self.disposition('known_issue')]}})[0]['blocker'])
+        complete = self.completion_request(controller,run_dir)
+        self.assertEqual('recorded',controller.record_issues(run_dir,complete)['status'])
+        self.assertEqual('completed',controller.complete_task(run_dir,complete)['status'])
+        self.assertEqual(0,controller.status_run(run_dir)['correction_count'])
+
+    def test_completion_v07_conditional_proof_and_provenance(self):
+        controller, run_dir, _ = self.acceptance_ready(required_reviews=['maintainability','registry'])
+        ledger = self.read_ledger(run_dir)
+        records = []
+        for stage in ('maintainability','registry'):
+            report = run_dir/'reviews'/(stage+'.md'); report.parent.mkdir(exist_ok=True); report.write_text('Scoped independent proof\n')
+            record = {key:ledger[key] for key in ('candidate_sha256','inputs_sha256','policy_sha256','flow_sha256')}
+            record.update(stage=stage,status='passed',session_id='independent-'+stage,rationale='Required scoped review passed',
+                evidence={str(report.relative_to(run_dir)):controller.run_records.sha256_bytes(report.read_bytes())})
+            path = run_dir/'reviews'/ledger['candidate_sha256']/(stage+'.json')
+            path.parent.mkdir(exist_ok=True);path.write_text(json.dumps(record)); records.extend([path,report])
+        self.assertIsNone(self.accept(controller,run_dir)[0]['blocker'])
+        request = self.completion_request(controller,run_dir)
+        for path in records:
+            raw = path.read_bytes(); path.unlink()
+            self.assert_completion_refused(controller,run_dir,request); path.write_bytes(raw)
+            path.write_bytes(b'replaced proof')
+            self.assert_completion_refused(controller,run_dir,request); path.write_bytes(raw)
+        original = (run_dir/'ledger.json').read_bytes()
+        for stage in ('implement','semantic_review','acceptance'):
+            ledger = json.loads(original)
+            operation = next(op for op in ledger['actor_operations'] if op['operation_id']==ledger['evidence'][stage]['operation_id'])
+            terminal = run_dir/'actors'/operation['operation_id']/'result.state.json'
+            raw_terminal = terminal.read_bytes(); observed = json.loads(raw_terminal)
+            observed['thread_id'] = ledger['actor_operations'][0]['transport']['outcome']['observed']['thread_id']
+            if stage == 'semantic_review':
+                producer = next(item for item in ledger['actor_operations'] if item['assignment']['stage']=='implement')
+                observed['thread_id'] = producer['transport']['outcome']['observed']['thread_id']
+            operation['transport']['outcome']['observed'] = observed
+            terminal.write_text(json.dumps(observed)); (run_dir/'ledger.json').write_text(json.dumps(ledger))
+            self.assert_completion_refused(controller,run_dir,request)
+            terminal.write_bytes(raw_terminal); (run_dir/'ledger.json').write_bytes(original)
+        self.assertEqual('completed',controller.complete_task(run_dir,request)['status'])
+
+    def test_completion_v09_reserved_live_unknown_and_request_guards(self):
+        controller, run_dir, _ = self.completion_journey()
+        request = self.completion_request(controller,run_dir)
+        for field,value in (('expected_version',1),('expected_version',True),('task_id','other'),
+                            ('candidate_sha256','b'*64),('decision_sha256','b'*64)):
+            with self.subTest(case='V-09f',field=field):
+                self.assert_completion_refused(controller,run_dir,dict(request,**{field:value}))
+        fake = self.actor({'wait':True})
+        reserved = self.reserve(run_dir,'acceptance','still-active')
+        self.assert_completion_refused(controller,run_dir,request)
+        self.launch(controller,run_dir,reserved,fake); self.wait_file(fake.parent/'waiting')
+        try:
+            self.assert_completion_refused(controller,run_dir,request)
+            original = (run_dir/'ledger.json').read_bytes(); ledger = json.loads(original)
+            ledger['actor_operations'][-1]['state'] = 'unknown'; (run_dir/'ledger.json').write_text(json.dumps(ledger))
+            self.assert_completion_refused(controller,run_dir,request)
+            (run_dir/'ledger.json').write_bytes(original)
+            revision = self.revision_request(run_dir)
+            self.assertEqual('refused',controller.revise_inputs(run_dir,revision)['status'])  # V-06c
+        finally:
+            (fake.parent/'finish').touch()
+            self.terminal(controller,run_dir,reserved['assignment']['operation_id'])
+
+    def test_completion_v07_nonaccept_and_unresolved_findings(self):
+        for action in ('correct','missing_evidence','blocker'):
+            with self.subTest(case='V-07j/m',action=action):
+                case = self.independent_case(); controller,run_dir,_=case.acceptance_ready([case.finding()])
+                disposition = case.disposition('blocking' if action=='correct' else 'missing_evidence' if action=='missing_evidence' else 'blocker')
+                decision = {'action':action,'dispositions':[disposition]}
+                if action=='blocker': decision['rationale']='Required installed reviewer capability unavailable; coordinator must obtain owner-authorized capability before retry'
+                if action=='missing_evidence': decision['unfinished']=[{'owner':'semantic_review','reason':'Required probe missing','evidence':['AC-01']}]
+                self.assertIsNone(case.accept(controller,run_dir,{'decision':decision})[0]['blocker'])
+                request=case.completion_request(controller,run_dir)
+                case.assert_completion_refused(controller,run_dir,request)
+                if action=='blocker':
+                    intervention = case.read_ledger(run_dir)['interventions'][-1]
+                    response = dict(intervention,event='response',text='acknowledged')
+                    self.assertEqual('recorded',controller.record_intervention(run_dir,response)['status'])
+                    case.assert_completion_refused(load_controller(),run_dir,dict(request,expected_version=case.read_ledger(run_dir)['revision']))
+
+    def test_completion_v09_live_check_and_unknown_check_ownership(self):
+        controller,run_dir,_ = self.completion_journey()
+        request = self.completion_request(controller,run_dir)
+        hold = self.root/'hold-check'; hold.touch()
+        check = self.reserve(run_dir,'verify','live-required-check')
+        assignment = self.root/'live-check.json'; assignment.write_text(json.dumps(check['assignment']))
+        process = subprocess.Popen([sys.executable,str(fixtures.CONTROLLER_PATH),'check-candidate',
+            '--run-dir',str(run_dir),'--request',str(assignment),'--timeout-seconds','5'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        try:
+            self.wait_file(run_dir/'checks'/(check['assignment']['operation_id']+'.intent.json'))
+            self.assertEqual('refused',controller.complete_task(run_dir,request)['status'])
+        finally:
+            hold.unlink(); stdout,stderr=process.communicate(timeout=8)
+        self.assertEqual('passed',json.loads(stdout)['status'],stderr)
+        # Controlled otherwise unreachable state: unknown verifier despite result bytes.
+        original=(run_dir/'ledger.json').read_bytes(); ledger=json.loads(original)
+        ledger['actor_operations'][-1]['state']='unknown'
+        ledger['active_operation_path']='actor_operations/'+check['assignment']['operation_id']
+        (run_dir/'ledger.json').write_text(json.dumps(ledger))
+        self.assert_completion_refused(controller,run_dir,request)
+        (run_dir/'ledger.json').write_bytes(original)
+
+    def test_completion_v08_coherent_check_replacement_without_new_acceptance(self):
+        controller,run_dir,_=self.completion_journey()
+        request=self.completion_request(controller,run_dir)
+        ledger=self.read_ledger(run_dir)
+        result_path=run_dir/ledger['evidence']['verify']['path']
+        result=json.loads(result_path.read_text())
+        execution_path=run_dir/result['execution_path']; execution=json.loads(execution_path.read_text())
+        log=run_dir/execution['outcomes'][0]['stdout_path']
+        log.write_bytes(log.read_bytes()+b'coherent substituted proof')
+        digest=controller.run_records.sha256_bytes
+        execution['outcomes'][0]['stdout_sha256']=digest(log.read_bytes())
+        execution_path.write_text(json.dumps(execution))
+        result['execution_sha256']=digest(execution_path.read_bytes()); result_path.write_text(json.dumps(result))
+        ledger['evidence']['verify']['sha256']=digest(result_path.read_bytes())
+        (run_dir/'ledger.json').write_text(json.dumps(ledger))
+        # Local check receipts agree; the admitted acceptance still binds the former proof set.
+        self.assert_completion_refused(controller,run_dir,request)
+
+    def test_completion_v07_separate_acceptance_sessions_and_findings(self):
+        controller,run_dir,_=self.completion_journey()
+        request=self.completion_request(controller,run_dir)
+        original=(run_dir/'ledger.json').read_bytes(); ledger=json.loads(original)
+        acceptance=ledger['actor_operations'][-1]
+        decision_path=run_dir/ledger['evidence']['acceptance']['path']; decision_raw=decision_path.read_bytes()
+        terminal_path=run_dir/'actors'/acceptance['operation_id']/'result.state.json'; terminal_raw=terminal_path.read_bytes()
+        sources=[op for op in ledger['actor_operations'][:-1] if op.get('transport')]
+        for prior in sources:
+            with self.subTest(case='V-07k',stage=prior['assignment']['stage']):
+                changed=json.loads(original); op=changed['actor_operations'][-1]
+                observed=json.loads(terminal_raw); observed['thread_id']=prior['transport']['outcome']['observed']['thread_id']
+                op['transport']['outcome']['observed']=observed; terminal_path.write_text(json.dumps(observed))
+                decision=json.loads(decision_raw);decision['observed']=observed;decision_path.write_text(json.dumps(decision))
+                digest=controller.run_records.sha256_bytes(decision_path.read_bytes()); changed['evidence']['acceptance']['sha256']=digest
+                (run_dir/'ledger.json').write_text(json.dumps(changed))
+                self.assert_completion_refused(controller,run_dir,dict(request,decision_sha256=digest))
+                terminal_path.write_bytes(terminal_raw);decision_path.write_bytes(decision_raw);(run_dir/'ledger.json').write_bytes(original)
+        changed=json.loads(original); changed['outstanding_findings']=[self.finding()]
+        (run_dir/'ledger.json').write_text(json.dumps(changed))
+        self.assert_completion_refused(controller,run_dir,request)
+        (run_dir/'ledger.json').write_bytes(original)
 
     def finding(self, evidence='behavior probe: defective result', exposure='prepared task consumer'):
         return {'id':'F-01','evidence':[evidence], 'requirement':'AC behavior',
@@ -882,7 +1622,8 @@ print(json.dumps(result),flush=True)
         approved=controller.status_run(run_dir)['outstanding_findings'][0]['disposition']
         prompt=self.invocations(self.root/'actor-fixture/codex')[-1]['prompt']['collection_context']
         self.assertEqual(tracker.read_text(),prompt['known_issue_tracker']['content'])
-        self.assertTrue(controller.status_run(run_dir)['completion_eligible'])
+        self.assertFalse(controller.status_run(run_dir)['completion_eligible'])
+        self.assertEqual('accept', controller.status_run(run_dir)['acceptance_decision']['decision']['action'])
         for index,findings in enumerate(([finding],[],[finding])):
             self.assertIsNone(self.collect(controller,run_dir,{'findings':findings},key='continuity-'+str(index))[0]['blocker'])
             current=controller.status_run(run_dir)['outstanding_findings']

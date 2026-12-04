@@ -140,3 +140,22 @@ paths, current readiness and next permitted action. The
 payloads, raw handoffs and the ART-008 runtime supplement. Local fake actors prove
 control flow only. Real sbx/provider launch qualification remains unrun until
 separate approval; historical T-001 isolation limits remain historical limits.
+
+## Coordinator recording and completion
+
+After separate current acceptance, use `record-issues` for an unchanged approved
+bounded issue and `complete` for final publication. Both take `--run-dir RUN
+--request request.json` with exact fields `expected_version`, `task_id`,
+`candidate_sha256`, `decision_sha256`. The [T-005 contract](../docs/tasks/T-005/controller-contract.md)
+specifies approved tracker scope/input declarations, actual stored-record
+validation, current evidence/provenance guards and request construction.
+
+Completion publishes `completion.json` once and marks the run `completed` without
+committing or releasing another task. An exact request can reconcile a retained
+publication after interruption only while all proof remains current. Inspect
+`completion`, `pending_completion_path`, `completion_blocker` and retained bytes
+before retrying. Partial/conflicting records or unknown ownership require an
+explicit next action; never overwrite them or launch another writer. Recording
+failure blocks completion without changing the separate acceptance judgment.
+Local scripted completion proof does not establish live sbx/provider/model or
+semantic-review qualification; T-005.2 still needs its independent review route.

@@ -18,10 +18,11 @@ ORCHESTRATOR = "skills/task-orchestrator/scripts"
 WORKFLOWS = {
     'run_records': {'ledger', 'record_validation', 'run_storage'},
     'run_authority': {'controller_git', 'flow_policy', 'ledger', 'record_serialization', 'run_policy', 'run_records', 'run_storage', 'task_manifest'},
-    'candidate_checks': {'check_evidence', 'controller_git', 'flow_policy', 'record_serialization', 'run_authority', 'run_records', 'run_storage', 'verification_runner'},
+    'completion_workflow': {'acceptance', 'acceptance_workflow', 'candidate_checks', 'issue_recording', 'review_contracts', 'run_authority', 'run_records', 'run_storage'},
+    'candidate_checks': {'issue_recording', 'check_evidence', 'controller_git', 'flow_policy', 'record_serialization', 'run_authority', 'run_records', 'run_storage', 'verification_runner'},
     'review_collection': {'candidate_checks', 'check_evidence', 'flow_policy', 'review_contracts', 'run_authority', 'run_records', 'run_storage', 'verification_runner'},
-    'acceptance_workflow': {'acceptance', 'candidate_checks', 'review_collection', 'review_contracts', 'run_authority', 'run_records', 'run_storage'},
-    'operation_scheduling': {'acceptance_workflow', 'candidate_checks', 'flow_policy', 'ledger', 'review_collection', 'run_authority', 'run_records', 'run_storage'},
+    'acceptance_workflow': {'issue_recording', 'acceptance', 'candidate_checks', 'review_collection', 'review_contracts', 'run_authority', 'run_records', 'run_storage'},
+    'operation_scheduling': {'completion_workflow', 'acceptance_workflow', 'candidate_checks', 'flow_policy', 'ledger', 'review_collection', 'run_authority', 'run_records', 'run_storage'},
     'actor_lifecycle': {'acceptance_workflow', 'codex_worker', 'review_collection', 'run_authority', 'run_records', 'run_storage'},
     'input_revision': {'flow_policy', 'ledger', 'record_serialization', 'run_authority', 'run_records', 'run_storage', 'task_manifest'},
     'legacy_attempts': {'codex_worker', 'controller_git', 'execution_contracts', 'flow_policy', 'ledger', 'record_serialization', 'run_authority', 'run_policy', 'run_records', 'run_storage', 'task_manifest'},
@@ -40,10 +41,11 @@ DOMAIN_RULES = {
 SIBLINGS = {
     **WORKFLOWS,
     **DOMAIN_RULES,
-    'controller': {'acceptance_workflow', 'actor_lifecycle', 'candidate_checks', 'check_evidence', 'codex_worker', 'controller_git', 'controller_state', 'input_revision', 'legacy_attempts', 'legacy_inspection', 'operation_scheduling', 'review_collection', 'run_authority', 'run_records', 'run_storage', 'verification_runner'},
+    'controller': {'completion_workflow', 'acceptance_workflow', 'actor_lifecycle', 'candidate_checks', 'check_evidence', 'codex_worker', 'controller_git', 'controller_state', 'input_revision', 'legacy_attempts', 'legacy_inspection', 'operation_scheduling', 'review_collection', 'run_authority', 'run_records', 'run_storage', 'verification_runner'},
     'controller_git': {'record_serialization'},
     'verification_runner': {'execution_contracts', 'record_serialization'},
     'controller_state': {'execution_contracts', 'flow_policy', 'ledger', 'record_serialization', 'record_validation', 'review_contracts', 'run_policy', 'task_manifest'},
+    'issue_recording': set(),
     'acceptance': set(),
     'run_storage': set(),
     'check_evidence': {'execution_contracts'},
@@ -105,6 +107,8 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_forbidden_import_sentinels(self):
         cases = (
+            (f"{ORCHESTRATOR}/issue_recording.py", "from . import completion_workflow", "forbidden orchestrator"),
+            (f"{ORCHESTRATOR}/completion_workflow.py", "from . import actor_lifecycle", "forbidden orchestrator"),
             (f"{ORCHESTRATOR}/check_evidence.py", "import controller", "forbidden orchestrator"),
             (f"{ORCHESTRATOR}/check_evidence.py", "import verification_runner", "forbidden orchestrator"),
             (f"{ORCHESTRATOR}/check_evidence.py", "import codex_worker", "forbidden orchestrator"),

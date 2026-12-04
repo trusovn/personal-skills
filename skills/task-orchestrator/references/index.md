@@ -17,7 +17,10 @@ constraints, and the development index for intended changes.
 | Construct current inputs | [minimal run policy](../assets/examples/minimal-run-policy.json), [minimal manifest](../assets/examples/minimal-task-manifest.json), then the schemas | hand-authored fields not in schemas |
 
 Current public entry point:
-`python3 scripts/controller.py {init,status,reserve,launch,observe,stop,intervene,revise-inputs}`.
+`python3 scripts/controller.py {init,status,reserve,launch,observe,stop,intervene,revise-inputs,record-issues,complete}`.
+
+For final candidate gating, tracker declarations and interruption/replay, read the
+[T-005 controller contract](../docs/tasks/T-005/controller-contract.md).
 
 Current limitation: the controller does not yet expose automatic recovery, semantic
 review/correction, atomic acceptance/release, automatic advance, or

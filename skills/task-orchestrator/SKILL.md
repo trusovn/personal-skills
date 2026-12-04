@@ -10,10 +10,14 @@ Use the deterministic controller as the public operating surface. Treat
 `scripts/codex_worker.py` as an internal transport adapter; do not invoke it
 directly to operate or recover a controller-owned run.
 
-Freshness: 2026-11-13. Current commands are `init`, `status`, `reserve`,
+Freshness: 2026-11-16. Current commands are `init`, `status`, `reserve`,
 `launch`, `observe`, `stop`, `intervene`, `revise-inputs`, `inspect-candidate`,
-`check-candidate`, and `check-collection`. Legacy `inspect`
+`check-candidate`, `check-collection`, `record-issues`, and `complete`. Legacy `inspect`
 and `revise-flow` retain mechanical primitives; `run-next` reports pending work.
+
+The [T-005 controller contract](docs/tasks/T-005/controller-contract.md) describes
+separate acceptance, coordinator recording and exact completion. T-005.2 remains
+a submission awaiting independent review; local scripted proof does not qualify sbx.
 
 ## Read the smallest current reference
 

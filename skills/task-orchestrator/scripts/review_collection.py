@@ -129,7 +129,7 @@ def collection_evidence(ledger, operation, status, blocker=None, path=None):
         'operation_id': operation['operation_id'], 'path': path, 'blocker': blocker}
 
 
-def validate_current_collection(run_dir, ledger):
+def validate_current_collection(run_dir, ledger, *, tracker=None):
     evidence = run_records.evidence_view(ledger, 'semantic_review')
     if evidence.get('status') != 'passed':
         raise ValueError('Current successful collection required')
@@ -145,7 +145,7 @@ def validate_current_collection(run_dir, ledger):
     rerun = run_records.retained_json(run_dir, record['report']['rerun_path'], record['rerun_sha256'])
     if not run_records.same_typed_assignment(rerun['assignment'], operation['assignment']) or rerun['session_id'] != record['observed']['thread_id']:
         raise ValueError('Collection rerun provenance changed')
-    candidate = candidate_checks.load_current_candidate(run_dir, ledger, run_authority.load_frozen_inputs(run_dir, ledger))
+    candidate = candidate_checks.load_current_candidate(run_dir, ledger, run_authority.load_frozen_inputs(run_dir, ledger), tracker=tracker)
     checker = dict(operation, operation_id=rerun['operation_id'])
     check_evidence.validate_check_evidence(run_dir, rerun, candidate_checks.check_closure_identity(ledger, checker, candidate))
     return record

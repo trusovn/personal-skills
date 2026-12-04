@@ -44,9 +44,8 @@ run compatibility. Do not refresh the active installation during implementation.
 
 ## Delivery order
 
-The companion [task map](code-organization-cleanup-task-map.json) contains the
-machine-readable dependencies. Task IDs are local to this plan, separate from
-the main orchestrator delivery plan.
+Task IDs are local to this plan, separate from the main orchestrator delivery
+plan.
 
 | Task | Priority / dependency | Useful result |
 |---|---|---|

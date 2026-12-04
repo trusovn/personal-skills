@@ -227,6 +227,8 @@ def init_run(
     inputs["allowed_paths"] = selected["allowed_paths"]
     inputs["required_checks"] = selected.get("required_checks", [])
     inputs["required_reviews"] = selected.get("required_reviews", [])
+    if "issue_tracker" in selected:
+        inputs["issue_tracker"] = selected["issue_tracker"]
     inputs_bytes = storage.canonical_record_bytes(inputs)
 
     # Enforce run directory is outside the repository

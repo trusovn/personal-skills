@@ -471,13 +471,16 @@ or correction work, run candidate-bound checks and admit fresh independent
 collection with collector-owned reruns and finding history. Failed checks use the
 shared bounded correction budget. A fresh separate acceptance reviewer can now
 admit candidate-bound decisions and dispositions, authorize review-driven correction,
-or return missing proof to its owner. Current acceptance exposes completion
-eligibility without publishing completion or writing the known-issue tracker. `run-next` remains a legacy
-refusal/reporting stub. See the
+or return missing proof to its owner. The coordinator can record unchanged
+approved bounded issues and publish one exact completion after revalidating
+current proof and actual tracker content. Status exposes final eligibility,
+retained completion and blockers. `run-next` remains a legacy refusal/reporting
+stub. See the
 [operator guide](skills/task-orchestrator/references/operator-guide.md) for commands
-and qualification limits. Plan-to-manifest preparation, automatic recovery,
-known-issue recording, completion and unattended
-end-to-end execution remain unimplemented.
+and qualification limits. Plan-to-manifest preparation, automatic recovery and
+unattended end-to-end execution remain unimplemented. The completion submission
+still requires independent discovery and separate acceptance; real sbx/provider
+qualification remains future work.
 Use it only when its current controller contract is specifically needed and
 the required manifest/policy inputs already exist. Otherwise run the bounded
 flow directly under human coordination.

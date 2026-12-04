@@ -2,7 +2,7 @@
 
 Status: operator reference
 
-Freshness: 2026-11-14
+Freshness: 2026-11-16
 
 Read only the row that owns the requested behavior, then inspect its primary
 test. Use `controller.py` integration coverage when a public command or
@@ -22,6 +22,8 @@ provides historical context; use the current owners below for implementation.
 | Actor launch, observation, stop, readiness admission and interventions | `scripts/actor_lifecycle.py` | `tests/test_actor_operations.py`: actor lifecycle, contention, interruption and no-relaunch cases |
 | Candidate inspection and reserved verifier checks | `scripts/candidate_checks.py` | `tests/test_actor_operations.py`: producer, check, scope and retained-evidence cases |
 | Independent collection, collector reruns, report admission and findings | `scripts/review_collection.py` | `tests/test_actor_operations.py`: collection cases |
+| Coordinator completion transaction, final proof and exclusive publication | `scripts/completion_workflow.py` | `tests/test_actor_operations.py`: completion gate, recording, replay and real interruption cases |
+| Additive Markdown tracker adapter and bounded workspace comparison | `scripts/issue_recording.py` | `tests/test_actor_operations.py`: stored recording and tracker/input/drift matrices |
 | Current acceptance context, conditional reviews and decision admission | `scripts/acceptance_workflow.py` | `tests/test_actor_operations.py`: acceptance and recovery cases |
 | Owner-authorized input replacement and replay | `scripts/input_revision.py` | `tests/test_controller.py`: input-revision cases; actor revision/freshness cases |
 | Retained private attempt execution, prompt and closure preparation | `scripts/legacy_attempts.py` | `tests/test_controller.py`: legacy transport cases; `tests/test_controller_git.py`: Git composition |
@@ -55,9 +57,12 @@ updates, next actions and a correction reason without I/O or input mutation.
 checks and evidence collection remain in that workflow, while `actor_lifecycle`
 owns the enclosing observation transaction and ledger commit.
 
-Application dependencies point downward: scheduling and actor lifecycle consume
-acceptance and collection operations; acceptance consumes collection and candidate
-checks; collection consumes candidate checks. These workflows use `run_authority`
+Application dependencies point downward: scheduling consumes completion,
+acceptance and collection operations; actor lifecycle consumes acceptance and
+collection operations. Completion consumes acceptance and candidate checks;
+acceptance consumes collection and candidate checks; collection consumes candidate
+checks. Completion and the affected evidence workflows use the tracker adapter
+for its explicit recording/completion comparison exception. These workflows use `run_authority`
 and `run_records`, then the explicit domain-rule and infrastructure owners above.
 `input_revision` and both legacy workflows use authority/records directly. No
 component imports the controller or receives its namespace. The explicit import
@@ -221,9 +226,11 @@ not establish permissions or lifecycle support for a future harness adapter.
 
 The public controller provides conservative stop requests and terminal observation,
 not automatic recovery or same-thread continuation. Separate acceptance and
-review-driven correction admission are implemented; task commit finalization,
-known-issue recording, atomic completion and dependency release, automatic advance, and
-plan preparation. See the
+review-driven correction admission, coordinator issue recording and exact
+completion publication are implemented locally. Task commit finalization,
+dependency release, automatic advance and plan preparation remain unimplemented.
+The completion submission awaits independent discovery and separate acceptance;
+real sbx/provider qualification remains outstanding. See the
 [current development documents](../docs/README.md) for the desired behavior and
 proposed delivery. Inspect current code and useful tests before extending it.
 
@@ -244,10 +251,21 @@ checks and authorized review-driven corrections use the inherited shared correct
 budget. Separate acceptance validates current evidence and independent observed
 sessions, retains dispositions, and exposes eligibility and recovery routes.
 Optional frozen `required_reviews` requires coordinator-supplied conditional-stage
-receipts; it does not launch those stages. Completion remains unimplemented. See the
+receipts; it does not launch those stages. The coordinator can record unchanged approved issues and publish an exact completion through the locked completion workflow; no commit or dependency release is added. See the
 [T-003 lifecycle contract](../docs/tasks/T-003/controller-contract.md) and
 [consolidated T-004 contract](../docs/tasks/T-004/controller-contract.md), and
-[T-005.1 acceptance contract](../docs/tasks/T-005.1/controller-contract.md).
+[T-005.1 acceptance contract](../docs/tasks/T-005.1/controller-contract.md) and
+[T-005 consolidated interface](../docs/tasks/T-005/controller-contract.md).
+
+Completion revalidates authority and proof after publication and ledger persistence.
+On a detected failure it restores any new ledger transition before attempting to
+archive a newly published record under `refused-completions/<sha256>.json`.
+It holds the command lock through cleanup so a retry cannot adopt a record
+still being removed. If ledger restoration fails, the refusal reports both
+errors and keeps the publication at `completion.json` because the ledger may
+still reference it. The refusal also reports any archival error. Inspect its
+`retained_path` before retrying. A process interruption may leave an exact pending
+publication for conservative reconciliation.
 
 The verification runner retains its legacy macOS containment path. The
 candidate check path uses the same runner with explicit frozen sbx/YOLO

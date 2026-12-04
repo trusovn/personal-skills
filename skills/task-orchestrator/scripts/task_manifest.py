@@ -10,6 +10,7 @@ from typing import Any
 
 from .record_validation import (
     validate_str,
+    validate_exact_object,
     validate_str_array,
     is_valid_repo_relative_path,
 )
@@ -39,7 +40,7 @@ def validate_task_manifest_structure(manifest: dict[str, Any]) -> None:
         missing_task = task_required - set(task)
         if missing_task:
             raise ValueError(f"Task is missing required fields: {', '.join(sorted(missing_task))}")
-        unknown_task = set(task) - {"id", "title", "brief_path", "dependencies", "allowed_paths", "required_checks", "required_reviews"}
+        unknown_task = set(task) - {"id", "title", "brief_path", "dependencies", "allowed_paths", "required_checks", "required_reviews", "issue_tracker"}
         if unknown_task:
             raise ValueError(f"Task contains unknown fields: {', '.join(sorted(unknown_task))}")
         validate_str(task["id"], "tasks[].id")
@@ -52,8 +53,23 @@ def validate_task_manifest_structure(manifest: dict[str, Any]) -> None:
             if field in task:
                 validate_str_array(task[field], f"tasks[].{field}", allow_empty=True)
 
+        if 'issue_tracker' in task:
+            validate_issue_tracker(task['issue_tracker'])
+
         if any(stage not in {'maintainability', 'registry'} for stage in task.get('required_reviews', [])):
             raise ValueError('Unknown required conditional review stage')
+
+
+def validate_issue_tracker(config):
+    """Validate one reviewed recording/input declaration, independent of task selection."""
+    validate_exact_object(config, ('path', 'format', 'implementation_input', 'check_input'), 'issue tracker')
+    validate_str(config['path'], 'issue tracker path')
+    validate_str(config['format'], 'issue tracker format')
+    if not is_valid_repo_relative_path(config['path']) or Path(config['path']).is_absolute() or '\\' in config['path']:
+        raise ValueError('Invalid declared issue tracker path')
+    for key in ('implementation_input', 'check_input'):
+        if type(config[key]) is not bool:
+            raise ValueError('Invalid declared tracker/input relationship')
 
 
 def _detect_dependency_cycles(manifest: dict[str, Any]) -> list[list[str]]:

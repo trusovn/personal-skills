@@ -47,6 +47,7 @@ ALLOWED_TASK_TRANSITIONS = {
 
 
 ALLOWED_RUN_TRANSITIONS = {
+    "completed": set(),
     "initialized": {"ready", "stopped"},
     "ready": {"running", "stopped"},
     "running": {"awaiting_inspection", "resumable", "stopped"},
@@ -451,6 +452,11 @@ def validate_ledger(ledger: dict[str, Any]) -> None:
     state = ledger["state"]
     if state == "ready":
         _validate_ready_ledger(ledger)
+    if state == "completed":
+        if (not ledger.get('completion') or selected_task is None
+                or selected_task['state'] != 'accepted'
+                or ledger['active_attempt_id'] or ledger['active_operation_path']):
+            raise ValueError('Completed run requires exact completion and idle accepted task')
     if state == "running":
         _validate_running_ledger(ledger, selected_task, attempt_owners)
     if state in {"awaiting_inspection", "resumable", "finalizing"}:

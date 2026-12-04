@@ -18,6 +18,7 @@ from . import run_authority
 from . import candidate_checks
 from . import review_collection
 from . import acceptance_workflow
+from . import completion_workflow
 from . import flow_policy
 from . import ledger as ledger_rules
 from . import run_storage as storage
@@ -26,6 +27,8 @@ from . import run_storage as storage
 def _reservation_options(
     ledger: dict[str, Any], *, stale: set[str], decision: dict[str, Any] | None,
 ) -> tuple[list[str], str | None]:
+    if ledger.get("completion"):
+        return ["inspect_completion"], None
     active = run_records.active_actor(ledger)
     if active and active['assignment']['stage'] == 'verify':
         return ['check_candidate', 'intervene'], f"check_operation_{active['state']}"
@@ -133,10 +136,23 @@ def status_run(run_dir: Path) -> dict[str, Any]:
     ledger, flow = run_authority.load_run_context(run_dir)
     inputs = run_authority.load_frozen_inputs(run_dir, ledger)
     task_id = inputs['task_id']
+    original = ledger
     ledger, stale, decision = _reservation_evidence(run_dir, ledger, inputs)
     actions, blocker = _reservation_options(ledger, stale=stale, decision=decision)
-    eligible = bool(decision and decision['decision']['action'] == 'accept'
-                    and not run_records.active_actor(ledger) and not ledger.get('correction_request'))
+    eligible = False
+    completion_blocker = None
+    if original.get('evidence', {}).get('acceptance', {}).get('status') == 'passed':
+        try:
+            validated, _, _, _ = completion_workflow.completion_context(run_dir, original, inputs, recording_required=True)
+            if not run_records.active_actor(original) and not original.get('actor_blocker') and not original.get('correction_request'):
+                eligible = True
+                ledger, decision = original, validated
+                if not original.get('completion'):
+                    actions, blocker = list(dict.fromkeys(['complete'] + actions)), None
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            completion_blocker = str(error)
+    if original.get('completion'):
+        actions = ['inspect_completion']
     return {
         "status": "ok", "run_id": ledger["run_id"], "task_id": task_id,
         "inputs_sha256": ledger["inputs_sha256"],
@@ -152,7 +168,9 @@ def status_run(run_dir: Path) -> dict[str, Any]:
                      ("preflight", "implement", "verify", "semantic_review", "acceptance")},
         "policy_omissions": ["repository_gate"] if flow_policy.flow_step(flow, "verify")["mode"] == "targeted" else [],
         "required_evidence": ["preflight", "implement", "verify", "semantic_review", "acceptance"],
-        "completion_eligible": eligible, "acceptance_decision": decision,
+        "completion_eligible": eligible, "completion": original.get("completion"),
+        "pending_completion_path": "completion.json" if (run_dir/"completion.json").exists() and not original.get("completion") else None,
+        "completion_blocker": completion_blocker, "acceptance_decision": decision,
         "outstanding_findings": ledger.get("outstanding_findings", []),
         "operation": run_records.active_actor(ledger), "operation_history": ledger.get("actor_operations", []),
         "readiness_current": run_records.current_readiness(ledger),

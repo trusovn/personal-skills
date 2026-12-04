@@ -23,6 +23,7 @@ from . import controller_git as git
 from . import verification_runner
 from . import run_storage as storage
 from . import check_evidence
+from . import issue_recording
 
 
 def producer_workspace(ledger, inputs):
@@ -80,6 +81,7 @@ def inspect_candidate(run_dir: Path, operation_id: str) -> dict[str, Any]:
             if violations:
                 return {'status': 'blocked', 'reason': 'scope_or_owner_work_violation', 'paths': violations}
             candidate = {'operation_id': operation_id, 'assignment': operation['assignment'],
+                         'result_sha256': run_records.sha256_bytes(Path(outcome['raw_result_path']).read_bytes()),
                          'baseline_sha256': ledger['initial_baseline_digest'], 'workspace': workspace}
             digest = record_serialization.sha256_text(record_serialization.canonical_json(candidate))
             relative = f'candidates/{digest}.json'
@@ -95,12 +97,12 @@ def inspect_candidate(run_dir: Path, operation_id: str) -> dict[str, Any]:
         return {'status': 'refused', 'reason': str(error)}
 
 
-def load_current_candidate(run_dir, ledger, inputs):
+def load_current_candidate(run_dir, ledger, inputs, *, tracker=None):
     raw = (run_dir / ledger['candidate_path']).read_bytes()
     candidate = json.loads(raw)
     if run_records.sha256_bytes(raw) != ledger['candidate_sha256']:
         raise ValueError('Candidate artifact identity mismatch')
-    if candidate['workspace'] != producer_workspace(ledger, inputs):
+    if not issue_recording.workspace_matches(candidate['workspace'], producer_workspace(ledger, inputs), tracker):
         raise ValueError('Candidate is stale')
     if any(candidate['assignment'][k] != ledger[k] for k in ('inputs_sha256', 'policy_sha256', 'flow_sha256')):
         raise ValueError('Candidate authority is stale')
